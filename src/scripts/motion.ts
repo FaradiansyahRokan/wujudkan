@@ -590,6 +590,18 @@ export function bootStudio(): () => void {
   const darkSections: Element[] = [...document.querySelectorAll("[data-dark-section]")];
   if (morphFrame) darkSections.push(morphFrame);
   if (heroStage) darkSections.push(heroStage);
+  const workSection = document.getElementById("karya");
+  let workVisible = false;
+  if (workSection) {
+    const obs = new IntersectionObserver(
+      entries => {
+        workVisible = entries[0]?.isIntersecting ?? false;
+      },
+      { rootMargin: "200px" }
+    );
+    obs.observe(workSection);
+    observers.push(obs);
+  }
 
   let lastThemeScrollY = -1;
   let themeDirty = true;
@@ -613,6 +625,12 @@ export function bootStudio(): () => void {
 
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     document.documentElement.style.setProperty("--scroll-pct", clamp(sy / maxScroll).toFixed(4));
+
+    if (workSection && workVisible) {
+      const wr = workSection.getBoundingClientRect();
+      const wDraw = clamp((window.innerHeight * 0.95 - wr.top) / (wr.height * 0.85));
+      workSection.style.setProperty("--work-ribbon-draw", wDraw.toFixed(3));
+    }
 
     const inDark = darkSections.some(sec => {
       const r = sec.getBoundingClientRect();

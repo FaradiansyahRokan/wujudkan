@@ -4,23 +4,56 @@ const first = MORPH_STORIES[0];
 ---
 
 <section class="morph-section" id="proses" aria-labelledby="morph-heading">
-  <svg class="ribbon-bg" viewBox="0 0 1440 520" fill="none" preserveAspectRatio="none" aria-hidden="true">
+  <svg class="ribbon-bg" viewBox="0 0 1440 620" fill="none" preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <linearGradient id="ribbon-grad" x1="0" y1="0" x2="1440" y2="520" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#245c46" stop-opacity="0.12" />
-        <stop offset="50%" stop-color="#96be2f" stop-opacity="0.45" />
-        <stop offset="100%" stop-color="#245c46" stop-opacity="0.16" />
+      <linearGradient id="ribbon-grad-main" x1="0" y1="0" x2="1440" y2="560" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#1d5b44" stop-opacity="0.16" />
+        <stop offset="35%" stop-color="#2fa377" stop-opacity="0.34" />
+        <stop offset="68%" stop-color="#9fd435" stop-opacity="0.46" />
+        <stop offset="100%" stop-color="#1d5b44" stop-opacity="0.22" />
+      </linearGradient>
+      <linearGradient id="ribbon-grad-sub" x1="1440" y1="40" x2="0" y2="580" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#d4f86b" stop-opacity="0.52" />
+        <stop offset="48%" stop-color="#358f6e" stop-opacity="0.28" />
+        <stop offset="100%" stop-color="#163b2d" stop-opacity="0.12" />
       </linearGradient>
     </defs>
+    <!-- Primary sweeping fluid ribbon -->
     <path
       class="ribbon-path"
       pathLength="1"
-      d="M-60 410 C 210 470, 320 90, 680 180 C 1020 265, 1120 40, 1500 130"
-      stroke="url(#ribbon-grad)"
-      stroke-width="58"
+      d="M-80 460 C 180 540, 310 95, 670 185 C 1020 272, 1130 35, 1520 145"
+      stroke="url(#ribbon-grad-main)"
+      stroke-width="62"
       stroke-linecap="round"
     />
+    <!-- Intertwined secondary luminous ribbon -->
+    <path
+      class="ribbon-path ribbon-path--sub"
+      pathLength="1"
+      d="M-60 365 C 240 240, 420 430, 760 245 C 1080 72, 1210 290, 1520 215"
+      stroke="url(#ribbon-grad-sub)"
+      stroke-width="24"
+      stroke-linecap="round"
+    />
+    <!-- Fine precision technical guide curve -->
+    <path
+      class="ribbon-path ribbon-path--hairline"
+      pathLength="1"
+      d="M-80 495 C 200 570, 330 130, 690 218 C 1040 304, 1150 70, 1520 178"
+      stroke="rgba(29, 91, 68, 0.22)"
+      stroke-width="1.5"
+      stroke-dasharray="5 7"
+    />
   </svg>
+
+  <div class="crosshair-bar section-hud" aria-hidden="true">
+    <span class="plus">+</span>
+    <span class="bar-label">02 / Pendekatan &amp; Proses</span>
+    <span class="plus">+</span>
+    <span class="bar-label">6.2088° S · 106.8456° E</span>
+    <span class="plus">+</span>
+  </div>
 
   <div class="morph-header" data-reveal>
     <div class="section-kicker">Pendekatan Kami</div>

@@ -40,7 +40,12 @@ body::-webkit-scrollbar {
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(rgba(15, 22, 19, 0.075) 1px, transparent 1px),
+    radial-gradient(60% 45% at 88% 12%, rgba(212, 248, 107, 0.14), transparent 70%);
+  background-size: 32px 32px, 100% 100%;
+  background-attachment: scroll, fixed;
   color: var(--ink);
   overflow-x: clip;
 }
@@ -379,8 +384,20 @@ html.is-dark .pill--talk {
   color: var(--ink-muted);
   user-select: none;
 }
-.crosshair-bar .plus { font-size: 0.92rem; line-height: 1; color: var(--ink); opacity: 0.5; }
+.crosshair-bar .plus { font-size: 0.92rem; line-height: 1; color: var(--ink); opacity: 0.55; font-weight: 500; }
 .crosshair-bar .bar-label { text-align: center; white-space: nowrap; }
+.section-hud {
+  position: relative;
+  z-index: 2;
+  margin-bottom: clamp(2rem, 4.5vw, 3.6rem);
+  padding-bottom: 0.95rem;
+  border-bottom: 1px dashed rgba(15, 22, 19, 0.12);
+}
+.crosshair-bar--dark {
+  color: rgba(239, 241, 236, 0.58);
+  border-bottom-color: rgba(239, 241, 236, 0.14);
+}
+.crosshair-bar--dark .plus { color: var(--lime); opacity: 0.85; }
 
 /* =========================================================
    HERO SECTION
@@ -500,17 +517,24 @@ h1 {
 }
 .ribbon-bg {
   position: absolute;
-  top: -4%;
-  left: -8%;
-  width: 116%;
-  height: 620px;
+  top: -2%;
+  left: -6%;
+  width: 112%;
+  height: 680px;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.85;
+  opacity: 0.92;
 }
 .ribbon-path {
   stroke-dasharray: 1;
   stroke-dashoffset: calc(1 - var(--ribbon-draw, 0.15));
+}
+.ribbon-path--sub {
+  stroke-dashoffset: calc(1 - min(1, var(--ribbon-draw, 0.15) * 1.18));
+}
+.ribbon-path--hairline {
+  stroke-dasharray: 5 7;
+  opacity: calc(0.35 + var(--ribbon-draw, 0.15) * 0.65);
 }
 
 .morph-header {
@@ -827,7 +851,28 @@ h1 {
 /* =========================================================
    FEATURED WORK
 ========================================================= */
-.work-section { padding: clamp(4.5rem, 10vw, 9rem) var(--pad-x); }
+.work-section {
+  position: relative;
+  padding: clamp(4.5rem, 10vw, 9rem) var(--pad-x);
+  overflow: clip;
+}
+.work-ribbon-bg {
+  position: absolute;
+  top: 2%;
+  left: -6%;
+  width: 112%;
+  height: 94%;
+  pointer-events: none;
+  z-index: 0;
+}
+.work-ribbon-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--work-ribbon-draw, 0.25));
+}
+.work-ribbon-path--sub {
+  stroke-dashoffset: calc(1 - min(1, var(--work-ribbon-draw, 0.25) * 1.2));
+}
+.work-header, .work-grid, .work-footer-cta { position: relative; z-index: 2; }
 .work-header {
   display: grid;
   grid-template-columns: 1.25fr minmax(15rem, 25rem);
@@ -957,7 +1002,9 @@ h1 {
    DARK BAND & CTA
 ========================================================= */
 .dark-band {
-  background: var(--dark);
+  background-color: var(--dark);
+  background-image: radial-gradient(rgba(212, 248, 107, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
   color: var(--bg);
   border-radius: clamp(24px, 3.4vw, 44px) clamp(24px, 3.4vw, 44px) 0 0;
   padding: clamp(5rem, 10vw, 8.8rem) var(--pad-x) clamp(4.5rem, 9vw, 7.5rem);

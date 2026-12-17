@@ -3,6 +3,46 @@ import { PROJECTS } from "../data/studio";
 ---
 
 <section class="work-section" id="karya" aria-labelledby="work-heading">
+  <svg class="work-ribbon-bg" viewBox="0 0 1440 960" fill="none" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="work-ribbon-grad-1" x1="1440" y1="0" x2="0" y2="960" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#245c46" stop-opacity="0.15" />
+        <stop offset="45%" stop-color="#8ec73e" stop-opacity="0.34" />
+        <stop offset="80%" stop-color="#2d8c6a" stop-opacity="0.24" />
+        <stop offset="100%" stop-color="#173d2f" stop-opacity="0.12" />
+      </linearGradient>
+      <linearGradient id="work-ribbon-grad-2" x1="0" y1="120" x2="1440" y2="860" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#d4f86b" stop-opacity="0.38" />
+        <stop offset="55%" stop-color="#3a9472" stop-opacity="0.2" />
+        <stop offset="100%" stop-color="#1d5b44" stop-opacity="0.14" />
+      </linearGradient>
+    </defs>
+    <path
+      class="work-ribbon-path"
+      pathLength="1"
+      d="M1510 60 C 1180 140, 1020 390, 720 350 C 390 305, 220 560, -80 790"
+      stroke="url(#work-ribbon-grad-1)"
+      stroke-width="54"
+      stroke-linecap="round"
+    />
+    <path
+      class="work-ribbon-path work-ribbon-path--sub"
+      pathLength="1"
+      d="M1500 185 C 1160 320, 960 220, 680 465 C 400 710, 180 620, -80 905"
+      stroke="url(#work-ribbon-grad-2)"
+      stroke-width="18"
+      stroke-linecap="round"
+    />
+  </svg>
+
+  <div class="crosshair-bar section-hud" aria-hidden="true">
+    <span class="plus">+</span>
+    <span class="bar-label">03 / Karya &amp; Konsep Terpilih</span>
+    <span class="plus">+</span>
+    <span class="bar-label">4 Bentuk Produk Digital</span>
+    <span class="plus">+</span>
+  </div>
+
   <div class="work-header" data-reveal>
     <div>
       <div class="section-kicker">Karya &amp; Konsep</div>
