@@ -6,6 +6,7 @@ export interface MorphStory {
   desc: string;
   status: string;
   win: string;
+  metrics: [string, string][];
 }
 
 export interface ProjectCase {
@@ -42,39 +43,83 @@ export interface PillarItem {
   desc: string;
 }
 
+export interface TrustPoint {
+  num: string;
+  title: string;
+  desc: string;
+}
+
 export const STUDIO_CONTACT = {
   email: "halo@wujudkan.id",
   whatsapp: "6281234567890",
   location: "Jakarta & Remote — Indonesia"
 };
 
+export const HERO_TRUST_POINTS: TrustPoint[] = [
+  {
+    num: "01",
+    title: "Satu Tim, Satu Arah",
+    desc: "Riset, desain antarmuka, dan kode dikerjakan langsung oleh tim inti—tanpa dilempar ke pihak ketiga."
+  },
+  {
+    num: "02",
+    title: "Fokus Dampak Bisnis",
+    desc: "Setiap halaman dan fitur disusun untuk meningkatkan kepercayaan, penjualan, serta efisiensi kerja tim."
+  },
+  {
+    num: "03",
+    title: "Progres Transparan",
+    desc: "Kamu bisa memantau dan mencoba langsung perkembangan produk setiap minggu lewat link preview."
+  },
+  {
+    num: "04",
+    title: "100% Milik Klien",
+    desc: "Repositori kode, sistem desain, dan dokumentasi diserahkan penuh agar mudah dikembangkan kapan saja."
+  }
+];
+
 export const MORPH_STORIES: MorphStory[] = [
   {
-    rail: "Fase 01 — Eksplorasi",
-    pillLabel: "01 Eksplorasi",
-    index: "01 / EKSPLORASI & ARAH",
-    title: "Menyatukan ide menjadi struktur yang nyata.",
-    desc: "Kami menerjemahkan proses bisnis yang rumit menjadi alur produk yang ringkas, mudah dipahami, dan langsung terasa manfaatnya sejak hari pertama.",
-    status: "Memetakan alur pengguna & prioritas bisnis",
-    win: "wujudkan.app / eksplorasi"
+    rail: "Langkah 01 — Pemetaan",
+    pillLabel: "01 Pemetaan",
+    index: "01 / PEMETAAN",
+    title: "Pahami bisnisnya sebelum menulis kode.",
+    desc: "Kami bedah tujuan bisnis, alur pelanggan, dan hambatan operasionalmu. Hasilnya berupa peta fitur prioritas, struktur halaman, dan estimasi waktu yang transparan.",
+    status: "Pemetaan ruang lingkup & prioritas",
+    win: "01 · pemetaan-alur",
+    metrics: [
+      ["3–5 Hari", "Pemetaan Alur"],
+      ["Jelas", "Ruang Lingkup"],
+      ["Tetap", "Estimasi Biaya"]
+    ]
   },
   {
-    rail: "Fase 02 — Arsitektur",
-    pillLabel: "02 Arsitektur",
-    index: "02 / SISTEM & ANTARMUKA",
-    title: "Komponen presisi dengan gerak yang tenang.",
-    desc: "Setiap tombol, tipografi, dan transisi dirancang dalam satu design system yang konsisten—membuat produk terasa matang di desktop maupun ponsel.",
-    status: "Membangun design system & prototipe 60fps",
-    win: "wujudkan.app / arsitektur-ui"
+    rail: "Langkah 02 — Desain",
+    pillLabel: "02 Desain",
+    index: "02 / DESAIN",
+    title: "Lihat dan uji bentuk produknya lebih awal.",
+    desc: "Sebelum masuk pemrograman, kami rancang tampilan visual, navigasi, dan prototipe interaktif agar kamu yakin produknya nyaman dipakai tim maupun pelanggan.",
+    status: "Perancangan antarmuka & prototipe",
+    win: "02 · prototipe-ui",
+    metrics: [
+      ["1–2 Mgg", "Prototipe Siap Uji"],
+      ["Konsisten", "Design System"],
+      ["Terarah", "Sesi Revisi"]
+    ]
   },
   {
-    rail: "Fase 03 — Peluncuran",
-    pillLabel: "03 Peluncuran",
-    index: "03 / PRODUK SIAP PAKAI",
-    title: "Diluncurkan cepat, siap tumbuh bersama tim.",
-    desc: "Dari website katalog hingga aplikasi internal dan SaaS, kami serahkan kode yang bersih, terukur, dan mudah dikembangkan lebih lanjut.",
-    status: "Optimasi performa & siap dipakai pelanggan",
-    win: "wujudkan.app / ruang-kerja"
+    rail: "Langkah 03 — Rilis",
+    pillLabel: "03 Rilis",
+    index: "03 / RILIS",
+    title: "Kode rapi, cepat, dan siap dipakai setiap hari.",
+    desc: "Kami bangun sistemnya hingga siap produksi, uji di desktop maupun ponsel, luncurkan ke domainmu, lalu dampingi timmu saat mulai menggunakannya.",
+    status: "Pengembangan, pengujian & peluncuran",
+    win: "03 · produksi-live",
+    metrics: [
+      ["2–6 Mgg", "Siap Produksi"],
+      ["95+", "Skor Kecepatan"],
+      ["100%", "Hak Milik Kode"]
+    ]
   }
 ];
 
@@ -86,21 +131,21 @@ export const PROJECTS: ProjectCase[] = [
     year: "2026",
     client: "Ruang Rupa Living",
     role: "UI/UX, Motion & Frontend",
-    tags: "KATALOG • WEB • PENGALAMAN PRODUK",
+    tags: "WEBSITE KATALOG • E-COMMERCE",
     preset: "Website katalog",
     mediaClass: "pm-1",
     mockVariant: "catalog",
     topLeft: "RUANGRUPA.ID",
     topRight: "KATALOG 2026",
     headline: "Furnitur kurasi untuk ruang modern.",
-    sub: "120+ item · Filter material & dimensi real-time",
+    sub: "120+ item · Filter material & dimensi instan",
     summary:
-      "Katalog furnitur editorial dengan filter material, dimensi, dan estimasi kustomisasi secara instan—dirancang agar calon pembeli dapat membandingkan ratusan produk tanpa halaman terasa berat.",
+      "Katalog furnitur editorial dengan filter material, dimensi, dan permintaan penawaran instan—memudahkan calon pembeli memilih produk tanpa membuka katalog PDF yang berat.",
     challenge:
       "Katalog lama berbentuk PDF dan halaman statis lambat membuat calon klien arsitek maupun pemilik rumah kesulitan membandingkan dimensi, bahan kayu, dan ketersediaan stok.",
     solution:
       "Kami merancang katalog web bergaya editorial dengan pencarian instan berbasis klien, pratinjau proporsi ruang, serta alur permintaan penawaran langsung ke tim sales dalam dua klik.",
-    deliverables: ["Arsitektur Informasi", "Design System Editorial", "Katalog Filter Instan", "Optimasi Core Web Vitals"],
+    deliverables: ["Arsitektur Informasi", "Design System Editorial", "Katalog Filter Instan", "Optimasi Kecepatan"],
     stats: [
       ["120+", "SKU Kurasi"],
       ["0.4 dtk", "Filter Instan"],
@@ -114,7 +159,7 @@ export const PROJECTS: ProjectCase[] = [
     year: "2026",
     client: "Alur Distribusi Nusantara",
     role: "Product Design & Web App",
-    tags: "APLIKASI INTERNAL • LOGISTIK • SISTEM",
+    tags: "APLIKASI INTERNAL • OPERASIONAL",
     preset: "Aplikasi internal",
     mediaClass: "pm-2",
     mockVariant: "ops",
@@ -142,7 +187,7 @@ export const PROJECTS: ProjectCase[] = [
     year: "2026",
     client: "Ritme Technologies",
     role: "SaaS Architecture & UI",
-    tags: "SAAS • ANALITIK • BILLING",
+    tags: "SAAS • ANALITIK & BILLING",
     preset: "Pengembangan SaaS",
     mediaClass: "pm-3",
     mockVariant: "saas",
@@ -151,12 +196,12 @@ export const PROJECTS: ProjectCase[] = [
     headline: "Analitik langganan tanpa spreadsheet.",
     sub: "Retensi kohort, tagihan otomatis, dan laporan tim",
     summary:
-      "Platform analitik langganan untuk bisnis digital: memantau MRR, churn kohort, dan penagihan otomatis dengan antarmuka dark-mode yang fokus dan ringan.",
+      "Platform analitik langganan untuk bisnis digital: memantau MRR, retensi pelanggan, dan penagihan otomatis dalam satu antarmuka yang fokus dan cepat.",
     challenge:
       "Founder SaaS membutuhkan visibilitas instan terhadap pertumbuhan MRR, retensi pelanggan, dan status invoice tanpa harus mengekspor data manual setiap pekan.",
     solution:
-      "Kami merancang antarmuka dark-mode berdensitas tinggi namun tetap lega, lengkap dengan grafik interaktif 60fps, notifikasi webhook billing, dan ringkasan kohort satu layar.",
-    deliverables: ["Onboarding & Billing Flow", "Dashboard Analitik 60fps", "Integrasi Webhook", "Design System Dark Mode"],
+      "Kami merancang antarmuka dark-mode berdensitas tinggi namun tetap lega, lengkap dengan grafik interaktif, notifikasi webhook billing, dan ringkasan kohort satu layar.",
+    deliverables: ["Onboarding & Billing Flow", "Dashboard Analitik", "Integrasi Webhook", "Design System Dark Mode"],
     stats: [
       ["+24.8%", "Pertumbuhan MRR"],
       ["Real-time", "Webhook Billing"],
@@ -169,17 +214,17 @@ export const PROJECTS: ProjectCase[] = [
     title: "Karsa Architecture",
     year: "2026",
     client: "Karsa Studio Jakarta",
-    role: "Redesign, Motion & WebGL",
-    tags: "COMPANY PROFILE • MOTION • REDESIGN",
+    role: "Redesign & Web Development",
+    tags: "COMPANY PROFILE • REDESIGN",
     preset: "Upgrade & redesign",
     mediaClass: "pm-4",
     mockVariant: "editorial",
     topLeft: "KARSA STUDIO",
-    topRight: "WEB INTERAKTIF",
+    topRight: "COMPANY PROFILE",
     headline: "Identitas digital untuk arsitektur.",
     sub: "Narasi editorial dengan transisi mulus di semua layar",
     summary:
-      "Redesign menyeluruh situs studio arsitektur dengan ritme editorial, transisi halus antar proyek, dan optimasi performa untuk perangkat desktop maupun mobile.",
+      "Redesign menyeluruh situs studio arsitektur agar mencerminkan kualitas karya mereka—lebih cepat dibuka, lebih meyakinkan bagi klien besar, dan mudah diperbarui.",
     challenge:
       "Situs lama terasa berat, penuh gambar tak terkompresi, dan gagal merepresentasikan kualitas ruang arsitektur yang presisi dan tenang.",
     solution:
@@ -197,50 +242,50 @@ export const SERVICES: ServiceItem[] = [
   {
     num: "01",
     title: "Website perusahaan",
-    desc: "Perkenalkan brand dengan narasi tajam, gerak halus, dan alur kontak yang jelas untuk calon klien."
+    desc: "Bangun kredibilitas di mata klien dan investor lewat website yang tajam, cepat, dan jelas alur kontaknya."
   },
   {
     num: "02",
     title: "Website katalog",
-    desc: "Bantu pelanggan menjelajah, membandingkan, dan memilih produk dengan pencarian cepat serta tampilan editorial."
+    desc: "Permudah pelanggan mencari, membandingkan, dan menanyakan produk tanpa tersesat di katalog PDF."
   },
   {
     num: "03",
     title: "Aplikasi internal",
-    desc: "Rapikan operasional, inventori, persetujuan, dan data tim dalam satu antarmuka yang ringan dipakai setiap hari."
+    desc: "Gantikan spreadsheet dan rekap manual dengan sistem operasional khusus untuk inventori, pesanan, dan timmu."
   },
   {
     num: "04",
     title: "Pengembangan SaaS",
-    desc: "Bangun produk digital berlangganan dari MVP hingga skala penuh—termasuk onboarding, billing, dan analitik."
+    desc: "Wujudkan ide produk berlangganan dari MVP hingga siap skala—lengkap dengan onboarding, billing, dan dashboard."
   },
   {
     num: "05",
     title: "SaaS kustom",
-    desc: "Rancang arsitektur dan modul fitur khusus mengikuti aturan bisnis unik tanpa terpaku template kaku."
+    desc: "Rancang modul dan aturan bisnis khusus yang tidak bisa dipenuhi software jadi atau template kaku."
   },
   {
     num: "06",
     title: "Upgrade & redesign",
-    desc: "Perbarui tampilan, performa, dan pengalaman produk lama agar terasa modern, cepat, dan lebih meyakinkan."
+    desc: "Perbarui website atau aplikasi lama yang terasa lambat dan ketinggalan zaman agar kembali meyakinkan."
   }
 ];
 
 export const PILLARS: PillarItem[] = [
   {
-    kicker: "01 / RISET & ALUR",
-    title: "Mulai dari masalah nyata",
-    desc: "Setiap layar memiliki alasan jelas. Kami merapikan alur pengguna sebelum menyentuh detail visual."
+    kicker: "01",
+    title: "Bicara langsung dengan pembuatnya",
+    desc: "Tanpa perantara berlapis—kamu berdiskusi langsung dengan desainer dan engineer yang mengerjakan produkmu."
   },
   {
-    kicker: "02 / DESAIN & GERAK",
-    title: "Halus di setiap interaksi",
-    desc: "Tipografi presisi, radius konsisten, dan transisi responsif yang membuat produk terasa hidup dan tenang."
+    kicker: "02",
+    title: "Arsitektur bersih, bukan tempelan",
+    desc: "Dibangun dengan standar produksi agar cepat diakses, aman, dan siap dikembangkan tim internalmu ke depan."
   },
   {
-    kicker: "03 / KODE PRODUKSI",
-    title: "Cepat, rapi, siap berkembang",
-    desc: "Dibangun dengan arsitektur bersih agar mudah dirawat tim internalmu saat bisnis terus bertumbuh."
+    kicker: "03",
+    title: "Pendampingan setelah rilis",
+    desc: "Kami tidak menghilang setelah live. Ada masa garansi penyesuaian dan panduan penggunaan untuk timmu."
   }
 ];
 

@@ -356,6 +356,7 @@ export function bootStudio(): () => void {
   const storyIndex = document.getElementById("story-index");
   const storyTitle = document.getElementById("story-title");
   const storyDesc = document.getElementById("story-desc");
+  const morphMetrics = document.getElementById("morph-metrics");
   const morphStatus = document.getElementById("morph-status-text");
   const uiWinTitle = document.getElementById("ui-window-title");
   const stepPills = [...document.querySelectorAll<HTMLButtonElement>("[data-step-pill]")];
@@ -377,6 +378,11 @@ export function bootStudio(): () => void {
     if (storyDesc) storyDesc.textContent = st.desc;
     if (morphStatus) morphStatus.textContent = st.status;
     if (uiWinTitle) uiWinTitle.textContent = st.win;
+    if (morphMetrics) {
+      morphMetrics.innerHTML = st.metrics
+        .map(([val, lbl]) => `<div><b>${val}</b><span>${lbl}</span></div>`)
+        .join("");
+    }
     stepPills.forEach((el, i) => el.classList.toggle("is-active", i === idx));
   }
 

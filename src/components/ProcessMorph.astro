@@ -54,8 +54,8 @@ const first = MORPH_STORIES[0];
 
   <div class="morph-header" data-reveal>
     <h2 class="display-h2" id="morph-heading">
-      <span class="mask-line"><span>Dimulai dari ide.</span></span>
-      <span class="mask-line"><span>Dirancang untuk dipakai.</span></span>
+      <span class="mask-line"><span>Masalahnya nyata.</span></span>
+      <span class="mask-line"><span>Solusinya terukur.</span></span>
     </h2>
   </div>
 
@@ -64,7 +64,14 @@ const first = MORPH_STORIES[0];
       <div class="morph-intro-grid">
         <div class="morph-slot-anchor" id="morph-slot" aria-hidden="true"></div>
         <div class="morph-intro-copy" id="morph-copy">
-          <p>Setiap produk yang hebat berangkat dari alur kerja yang jernih—bukan tampilan yang ramai.</p>
+          <p>
+            Banyak bisnis tertahan oleh website yang lambat, operasional yang masih tersebar di
+            spreadsheet, atau ide produk digital yang tak kunjung rilis.
+          </p>
+          <p class="sub-note">
+            Kami hadir dengan proses kerja tiga langkah yang jelas—dari pemetaan bisnis hingga
+            produk siap dipakai tim dan pelangganmu.
+          </p>
           <a href="#layanan" class="pill pill--light">
             <span class="pill-dot" aria-hidden="true"></span>Lihat Layanan
           </a>
@@ -98,10 +105,10 @@ const first = MORPH_STORIES[0];
               <div class="morph-story">
                 <h3 id="story-title">{first.title}</h3>
                 <p id="story-desc">{first.desc}</p>
-                <div class="morph-metrics">
-                  <div><b>2–4 Mgg</b><span>Prototipe</span></div>
-                  <div><b>60 FPS</b><span>Interaksi</span></div>
-                  <div><b>100%</b><span>Kustom</span></div>
+                <div class="morph-metrics" id="morph-metrics">
+                  {first.metrics.map(([val, lbl]) => (
+                    <div><b>{val}</b><span>{lbl}</span></div>
+                  ))}
                 </div>
               </div>
 

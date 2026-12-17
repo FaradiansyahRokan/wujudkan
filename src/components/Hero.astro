@@ -1,27 +1,46 @@
 ---
+import { HERO_TRUST_POINTS } from "../data/studio";
 ---
 
 <section class="hero" aria-labelledby="hero-title">
   <div class="hero-top">
-    <h1 id="hero-title">Bentuk digital untuk idemu.</h1>
+    <h1 id="hero-title">Bentuk digital untuk bisnis yang bertumbuh.</h1>
     <div class="hero-lead">
       <p>
-        Website, aplikasi internal, dan produk SaaS yang dirancang rapi, halus, dan siap dipakai.
+        Wujudkan adalah studio desain dan pengembangan produk digital. Kami membantu bisnis
+        membangun website yang meyakinkan, aplikasi internal yang rapi, hingga SaaS dari nol.
       </p>
-      <button type="button" class="pill" data-open-brief>
-        <span class="pill-dot" aria-hidden="true"></span>Mulai Diskusi
-      </button>
+      <div class="hero-cta-row">
+        <button type="button" class="pill" data-open-brief>
+          <span class="pill-dot" aria-hidden="true"></span>Diskusi Proyek
+        </button>
+        <a href="#proses" class="hero-link">Lihat cara kerja ↓</a>
+      </div>
     </div>
   </div>
 
-  <div
-    class="hero-stage"
-    id="hero-stage"
-    data-cursor="GESER"
-    role="img"
-    aria-label="Visual tiga dimensi interaktif Wujudkan"
-  >
-    <canvas id="hero-canvas"></canvas>
+  <div class="hero-trust-stage" id="hero-stage">
+    <div class="hero-trust-top">
+      <p class="hero-manifesto">
+        Bukan sekadar tampil menarik. Kami merancang alur yang memudahkan pelanggan percaya,
+        dan sistem yang mempercepat kerja timmu setiap hari.
+      </p>
+      <div class="hero-scope-tags" aria-label="Fokus solusi Wujudkan">
+        <span>Website &amp; Katalog</span>
+        <span>Aplikasi Internal</span>
+        <span>Produk SaaS</span>
+      </div>
+    </div>
+
+    <div class="hero-trust-grid">
+      {HERO_TRUST_POINTS.map(point => (
+        <div class="trust-item">
+          <span class="trust-num">{point.num}</span>
+          <h2>{point.title}</h2>
+          <p>{point.desc}</p>
+        </div>
+      ))}
+    </div>
   </div>
 
   <div class="crosshair-bar" aria-hidden="true">
