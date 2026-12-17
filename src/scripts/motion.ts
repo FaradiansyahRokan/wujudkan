@@ -4,6 +4,7 @@ import { initUI } from "./ui";
 
 declare global {
   interface Window {
+    __wujudkanBooted?: boolean;
     LocomotiveScroll?: new (opts: Record<string, unknown>) => {
       lenisInstance?: { scrollTo: (target: number) => void };
       destroy?: () => void;
@@ -19,34 +20,58 @@ const smoothstep = (e0: number, e1: number, x: number) => {
 };
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp(t), 3);
 
-function runPreloaderOnce(reducedMotion: boolean) {
+function runBrandSplash(reducedMotion: boolean) {
   const preloader = document.getElementById("preloader");
   if (!preloader) return;
-  if (reducedMotion || sessionStorage.getItem("wujudkan_intro_done") === "1") {
+  if (reducedMotion || window.__wujudkanBooted) {
     preloader.remove();
     return;
   }
+  window.__wujudkanBooted = true;
 
-  const countEl = document.getElementById("preloader-count");
-  const fillEl = document.getElementById("preloader-bar-fill");
-  const duration = 680;
-  const start = performance.now();
+  const bg = document.getElementById("preloader-bg");
+  const orb = document.getElementById("preloader-orb");
+  const targetDot = document.querySelector<HTMLElement>(".site-header .wordmark-dot");
 
-  const step = (now: number) => {
-    const t = clamp((now - start) / duration);
-    const eased = easeOutCubic(t);
-    const val = Math.round(eased * 100);
-    if (countEl) countEl.textContent = String(val).padStart(2, "0");
-    if (fillEl) fillEl.style.transform = `scaleX(${eased.toFixed(3)})`;
-    if (t < 1) {
-      requestAnimationFrame(step);
-    } else {
-      sessionStorage.setItem("wujudkan_intro_done", "1");
-      preloader.classList.add("is-done");
-      window.setTimeout(() => preloader.remove(), 650);
+  if (targetDot) targetDot.style.opacity = "0";
+
+  // Beat 1: Fluid letter wave entrance
+  requestAnimationFrame(() => {
+    preloader.classList.add("phase-enter");
+  });
+
+  // Beat 2: Letters smoothly condense into the center lime orb
+  window.setTimeout(() => {
+    preloader.classList.add("phase-condense");
+  }, 760);
+
+  // Beat 3: Orb flies pixel-accurately to the header logo's green mark while splash reveals page
+  window.setTimeout(() => {
+    if (orb && targetDot) {
+      const orbRect = orb.getBoundingClientRect();
+      const dotRect = targetDot.getBoundingClientRect();
+      const dx = dotRect.left + dotRect.width / 2 - (orbRect.left + orbRect.width / 2);
+      const dy = dotRect.top + dotRect.height / 2 - (orbRect.top + orbRect.height / 2);
+      const scale = Math.max(0.12, dotRect.width / Math.max(1, orbRect.width));
+
+      orb.style.setProperty("--fly-x", `${dx.toFixed(2)}px`);
+      orb.style.setProperty("--fly-y", `${dy.toFixed(2)}px`);
+      orb.style.setProperty("--fly-scale", scale.toFixed(4));
     }
-  };
-  requestAnimationFrame(step);
+    preloader.classList.add("phase-fly");
+    bg?.classList.add("is-fading");
+  }, 1260);
+
+  // Beat 4: Seamless handoff onto the real header logo dot & cleanup
+  window.setTimeout(() => {
+    if (targetDot) {
+      targetDot.style.opacity = "";
+      targetDot.classList.add("is-landed");
+      window.setTimeout(() => targetDot.classList.remove("is-landed"), 450);
+    }
+    preloader.classList.add("phase-done");
+    window.setTimeout(() => preloader.remove(), 260);
+  }, 1960);
 }
 
 export function bootStudio(): () => void {
@@ -55,7 +80,7 @@ export function bootStudio(): () => void {
   const { signal } = ac;
   const observers: IntersectionObserver[] = [];
 
-  runPreloaderOnce(reduced.matches);
+  runBrandSplash(reduced.matches);
 
   // 1. Smooth scroll (Locomotive / Lenis)
   let loco: { lenisInstance?: { scrollTo: (target: number) => void }; destroy?: () => void } | null = null;

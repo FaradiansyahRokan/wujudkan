@@ -1,21 +1,27 @@
 ---
+const letters = "wujudkan".split("");
 ---
 
 <div class="preloader" id="preloader" aria-hidden="true">
-  <div class="preloader-inner">
-    <div class="preloader-bottom">
-      <div class="preloader-brand">
-        wujudkan<span class="wordmark-dot"></span>
-      </div>
-      <span class="preloader-count" id="preloader-count">00</span>
+  <div class="preloader-bg" id="preloader-bg"></div>
+
+  <div class="preloader-stage" id="preloader-stage">
+    <div class="preloader-word" id="preloader-word">
+      {letters.map((char, idx) => (
+        <span class="preloader-char-mask">
+          <span class="preloader-char" style={`--ci: ${idx}`}>{char}</span>
+        </span>
+      ))}
     </div>
-    <div class="preloader-bar"><div class="preloader-bar-fill" id="preloader-bar-fill"></div></div>
   </div>
+
+  <!-- The fluid lime leaf/orb that condenses at center and flies into the header logo dot -->
+  <span class="preloader-orb" id="preloader-orb"></span>
 </div>
 
 <script is:inline>
-  if (sessionStorage.getItem("wujudkan_intro_done") === "1") {
+  if (window.__wujudkanBooted || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const el = document.getElementById("preloader");
-    if (el) el.style.display = "none";
+    if (el) el.remove();
   }
 </script>

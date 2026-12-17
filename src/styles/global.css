@@ -1832,64 +1832,114 @@ dialog textarea {
 
 
 /* =========================================================
-   CINEMATIC PRELOADER (00 -> 100)
+   FLUID BRAND SPLASH PRELOADER (wujudkan -> orb -> logo mark)
 ========================================================= */
 .preloader {
   position: fixed;
   inset: 0;
   z-index: 120;
-  background: var(--dark);
-  color: var(--bg);
-  display: flex;
-  align-items: flex-end;
-  padding: clamp(1.5rem, 5vw, 4.5rem);
-  transition: transform 0.65s var(--ease-out), opacity 0.45s var(--ease-ui);
-}
-.preloader.is-done {
-  transform: translateY(-100%);
   pointer-events: none;
+  display: grid;
+  place-items: center;
 }
-.preloader-inner { width: 100%; display: flex; flex-direction: column; gap: 1.25rem; }
-.preloader-brand {
-  display: inline-flex;
+.preloader-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(65% 55% at 50% 50%, rgba(36, 92, 70, 0.24) 0%, transparent 65%),
+    #070d0b;
+  transition: opacity 0.65s var(--ease-out), transform 0.72s var(--ease-out);
+}
+.preloader-bg.is-fading {
+  opacity: 0;
+  transform: scale(1.03);
+}
+.preloader-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
   align-items: center;
-  gap: 0.45rem;
-  font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+  justify-content: center;
+}
+.preloader-word {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-sans);
+  font-size: clamp(2.8rem, 7.6vw, 6.2rem);
   font-weight: 700;
   letter-spacing: -0.055em;
+  line-height: 1.05;
+  color: #f4f6f1;
+  transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.42s var(--ease-ui), letter-spacing 0.55s cubic-bezier(0.65, 0, 0.35, 1);
 }
-.preloader-brand .wordmark-dot { background: var(--lime); }
-.preloader-bottom {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.preloader-note {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  color: rgba(239, 241, 236, 0.62);
-}
-.preloader-count {
-  font-size: clamp(3.2rem, 8.5vw, 7.5rem);
-  font-weight: 500;
-  line-height: 0.88;
-  letter-spacing: -0.05em;
-  color: var(--lime);
-  font-variant-numeric: tabular-nums;
-}
-.preloader-bar {
-  width: 100%;
-  height: 2px;
-  background: rgba(239, 241, 236, 0.14);
+.preloader-char-mask {
+  display: inline-block;
   overflow: hidden;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
 }
-.preloader-bar-fill {
-  height: 100%;
+.preloader-char {
+  display: inline-block;
+  transform: translateY(115%);
+  opacity: 0;
+  transition:
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--ci, 0) * 38ms),
+    opacity 0.45s ease calc(var(--ci, 0) * 38ms);
+}
+.preloader.phase-enter .preloader-char {
+  transform: translateY(0);
+  opacity: 1;
+}
+.preloader.phase-condense .preloader-word {
+  transform: scale(0.32);
+  letter-spacing: -0.22em;
+  opacity: 0;
+}
+
+/* The fluid lime orb that morphs into the logo leaf-dot and flies to the header */
+.preloader-orb {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
   background: var(--lime);
-  transform-origin: left;
-  transform: scaleX(0);
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.15);
+  will-change: transform, border-radius, opacity;
+  transition:
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.52s var(--ease-out),
+    opacity 0.25s var(--ease-ui);
+}
+.preloader.phase-condense .preloader-orb {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  border-radius: 50% 18% 50% 50%;
+}
+.preloader.phase-fly .preloader-orb {
+  opacity: 1;
+  background: var(--lime-deep);
+  border-radius: 50% 0 50% 50%;
+  transform: translate3d(var(--fly-x, 0px), var(--fly-y, 0px), 0) scale(var(--fly-scale, 0.18));
+  transition:
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.55s var(--ease-out),
+    background 0.65s var(--ease-ui),
+    opacity 0.2s ease;
+}
+.preloader.phase-done .preloader-orb {
+  opacity: 0;
+}
+.wordmark-dot.is-landed {
+  animation: dot-settle 0.42s var(--ease-out);
+}
+@keyframes dot-settle {
+  0% { transform: scale(1.45); }
+  100% { transform: scale(1); }
 }
 
 /* =========================================================
