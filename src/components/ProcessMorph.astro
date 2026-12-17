@@ -18,7 +18,6 @@ const first = MORPH_STORIES[0];
         <stop offset="100%" stop-color="#163b2d" stop-opacity="0.12" />
       </linearGradient>
     </defs>
-    <!-- Primary sweeping fluid ribbon -->
     <path
       class="ribbon-path"
       pathLength="1"
@@ -27,7 +26,6 @@ const first = MORPH_STORIES[0];
       stroke-width="62"
       stroke-linecap="round"
     />
-    <!-- Intertwined secondary luminous ribbon -->
     <path
       class="ribbon-path ribbon-path--sub"
       pathLength="1"
@@ -36,7 +34,6 @@ const first = MORPH_STORIES[0];
       stroke-width="24"
       stroke-linecap="round"
     />
-    <!-- Fine precision technical guide curve -->
     <path
       class="ribbon-path ribbon-path--hairline"
       pathLength="1"
@@ -49,14 +46,13 @@ const first = MORPH_STORIES[0];
 
   <div class="crosshair-bar section-hud" aria-hidden="true">
     <span class="plus">+</span>
-    <span class="bar-label">02 / Pendekatan &amp; Proses</span>
+    <span class="bar-label"></span>
     <span class="plus">+</span>
-    <span class="bar-label">6.2088° S · 106.8456° E</span>
+    <span class="bar-label"></span>
     <span class="plus">+</span>
   </div>
 
   <div class="morph-header" data-reveal>
-    <div class="section-kicker">Pendekatan Kami</div>
     <h2 class="display-h2" id="morph-heading">
       <span class="mask-line"><span>Dimulai dari ide.</span></span>
       <span class="mask-line"><span>Dirancang untuk dipakai.</span></span>
@@ -65,22 +61,10 @@ const first = MORPH_STORIES[0];
 
   <div class="morph-runway" id="morph-runway">
     <div class="morph-sticky" id="morph-sticky">
-      <div class="crosshair-bar morph-rail-top" id="morph-rail-top" aria-hidden="true">
-        <span class="plus">+</span>
-        <span class="bar-label">Dari Ide ke Produk Digital</span>
-        <span class="plus">+</span>
-        <span class="bar-label" id="morph-rail-phase">{first.rail}</span>
-        <span class="plus">+</span>
-      </div>
-
       <div class="morph-intro-grid">
         <div class="morph-slot-anchor" id="morph-slot" aria-hidden="true"></div>
         <div class="morph-intro-copy" id="morph-copy">
-          <p>Setiap produk yang hebat berangkat dari alur kerja yang jernih—bukan sekadar tampilan yang ramai.</p>
-          <p class="sub-note">
-            Kami memetakan kebutuhan bisnis, membentuk sistem antarmuka yang konsisten, lalu membangunnya
-            hingga siap dipakai tim dan pelangganmu.
-          </p>
+          <p>Setiap produk yang hebat berangkat dari alur kerja yang jernih—bukan tampilan yang ramai.</p>
           <a href="#layanan" class="pill pill--light">
             <span class="pill-dot" aria-hidden="true"></span>Lihat Layanan
           </a>
@@ -88,105 +72,85 @@ const first = MORPH_STORIES[0];
       </div>
 
       <div class="morph-frame-wrap" id="morph-frame-wrap">
-      <div class="morph-shadow" aria-hidden="true"></div>
-      <div class="morph-frame" id="morph-frame">
-        <canvas id="morph-canvas"></canvas>
-        <svg class="morph-peel-outline" width="100%" height="100%" fill="none" aria-hidden="true">
-          <path id="morph-peel-stroke" stroke="rgba(212, 248, 107, 0.34)" stroke-width="1.6" />
-        </svg>
-        <div class="morph-interior">
-          <div class="morph-top-meta">
-            <span>Wujudkan — Sistem Produk</span>
-            <div class="morph-step-pills" role="tablist" aria-label="Fase pendekatan">
-              {MORPH_STORIES.map((story, idx) => (
-                <button
-                  type="button"
-                  class:list={["step-pill", { "is-active": idx === 0 }]}
-                  data-step-pill={idx}
-                >
-                  {story.pillLabel}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div class="morph-teaser" aria-hidden="true">
-            <div class="morph-teaser-badge"><span></span>Showreel Proses</div>
-            <strong>Scroll untuk membuka alur</strong>
-          </div>
-
-          <div class="morph-center">
-            <div class="morph-story">
-              <span class="morph-story-index" id="story-index">{first.index}</span>
-              <h3 id="story-title">{first.title}</h3>
-              <p id="story-desc">{first.desc}</p>
-              <div class="morph-metrics">
-                <div><b>2–4 Mgg</b><span>Prototipe Interaktif</span></div>
-                <div><b>60 FPS</b><span>Gerak &amp; Respons</span></div>
-                <div><b>100%</b><span>Kode Terstruktur</span></div>
+        <div class="morph-shadow" aria-hidden="true"></div>
+        <div class="morph-frame" id="morph-frame">
+          <canvas id="morph-canvas"></canvas>
+          <svg class="morph-peel-outline" width="100%" height="100%" fill="none" aria-hidden="true">
+            <path id="morph-peel-stroke" stroke="rgba(212, 248, 107, 0.34)" stroke-width="1.6" />
+          </svg>
+          <div class="morph-interior">
+            <div class="morph-top-meta">
+              <div class="morph-step-pills" role="tablist" aria-label="Tahap proses">
+                {MORPH_STORIES.map((story, idx) => (
+                  <button
+                    type="button"
+                    class:list={["step-pill", { "is-active": idx === 0 }]}
+                    data-step-pill={idx}
+                  >
+                    {story.pillLabel}
+                  </button>
+                ))}
               </div>
+              <div class="morph-progress-track"><div class="morph-progress-fill"></div></div>
             </div>
 
-            <div class="morph-spatial" aria-hidden="true">
-              <div class="morph-ui-card" id="morph-ui-card">
-                <div class="ui-bar">
-                  <div class="ui-dots"><i></i><i></i><i></i></div>
-                  <span id="ui-window-title">{first.win}</span>
-                  <span>LIVE</span>
+            <div class="morph-center">
+              <div class="morph-story">
+                <h3 id="story-title">{first.title}</h3>
+                <p id="story-desc">{first.desc}</p>
+                <div class="morph-metrics">
+                  <div><b>2–4 Mgg</b><span>Prototipe</span></div>
+                  <div><b>60 FPS</b><span>Interaksi</span></div>
+                  <div><b>100%</b><span>Kustom</span></div>
                 </div>
-                <div class="ui-grid">
-                  <div class="ui-panel">
-                    <div class="ui-panel-label">
-                      <span>Performa Alur</span>
-                      <span style="color:var(--lime)">+38.4%</span>
-                    </div>
-                    <svg class="ui-chart" viewBox="0 0 220 96" fill="none">
-                      <path
-                        d="M0 24H220M0 52H220M0 80H220"
-                        stroke="rgba(239,241,236,0.12)"
-                        stroke-dasharray="3 4"
-                      />
-                      <path
-                        d="M4 78 C32 74, 42 54, 68 56 C94 58, 108 32, 136 36 C164 40, 180 18, 214 14"
-                        class="ui-chart-path"
-                        pathLength="1"
-                        stroke="#d4f86b"
-                        stroke-width="2.6"
-                        stroke-linecap="round"
-                      />
-                      <circle cx="214" cy="14" r="4" fill="#d4f86b" />
-                    </svg>
+              </div>
+
+              <div class="morph-spatial" aria-hidden="true">
+                <div class="morph-ui-card" id="morph-ui-card">
+                  <div class="ui-bar">
+                    <div class="ui-dots"><i></i><i></i><i></i></div>
+                    <span id="ui-window-title">{first.win}</span>
                   </div>
-                  <div class="ui-panel">
-                    <div class="ui-panel-label">
-                      <span>Aktivitas Sistem</span>
-                      <span>3 Aktif</span>
+                  <div class="ui-grid">
+                    <div class="ui-panel">
+                      <div class="ui-panel-label">
+                        <span>Performa</span>
+                        <span style="color:var(--lime)">+38.4%</span>
+                      </div>
+                      <svg class="ui-chart" viewBox="0 0 220 96" fill="none">
+                        <path
+                          d="M0 24H220M0 52H220M0 80H220"
+                          stroke="rgba(239,241,236,0.12)"
+                          stroke-dasharray="3 4"
+                        />
+                        <path
+                          d="M4 78 C32 74, 42 54, 68 56 C94 58, 108 32, 136 36 C164 40, 180 18, 214 14"
+                          class="ui-chart-path"
+                          pathLength="1"
+                          stroke="#d4f86b"
+                          stroke-width="2.6"
+                          stroke-linecap="round"
+                        />
+                        <circle cx="214" cy="14" r="4" fill="#d4f86b" />
+                      </svg>
                     </div>
-                    <div class="ui-rows">
-                      <div class="ui-row"><span>Katalog &amp; Checkout</span><span class="ui-badge">Siap</span></div>
-                      <div class="ui-row"><span>Sinkronisasi Stok</span><span class="ui-badge">Aktif</span></div>
-                      <div class="ui-row"><span>Laporan Real-time</span><span class="ui-badge">Live</span></div>
+                    <div class="ui-panel">
+                      <div class="ui-panel-label">
+                        <span>Sistem</span>
+                        <span>Aktif</span>
+                      </div>
+                      <div class="ui-rows">
+                        <div class="ui-row"><span>Katalog</span><span class="ui-badge">Siap</span></div>
+                        <div class="ui-row"><span>Stok</span><span class="ui-badge">Aktif</span></div>
+                        <div class="ui-row"><span>Laporan</span><span class="ui-badge">Live</span></div>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-
-          <div class="morph-bottom-bar">
-            <span id="morph-status-text">{first.status}</span>
-            <div class="morph-progress-track"><div class="morph-progress-fill"></div></div>
           </div>
         </div>
-      </div>
-      </div>
-
-      <div class="crosshair-bar morph-rail-bottom" id="morph-rail-bottom" aria-hidden="true">
-        <span class="plus">+</span>
-        <span class="bar-label">Terus scroll untuk karya terpilih</span>
-        <span class="plus">+</span>
-        <span class="bar-label">Wujudkan Studio</span>
-        <span class="plus">+</span>
       </div>
     </div>
   </div>
