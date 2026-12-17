@@ -1,5 +1,6 @@
 ---
-import { PILLARS, SERVICES } from "../data/studio";
+import { ENGAGEMENT_MODELS, PILLARS, SERVICES } from "../data/studio";
+import FaqSection from "./FaqSection.astro";
 import TunnelClimax from "./TunnelClimax.astro";
 ---
 
@@ -23,20 +24,33 @@ import TunnelClimax from "./TunnelClimax.astro";
   </div>
 
   <div class="service-rows">
-    {SERVICES.map(service => (
-      <article class="service-row">
-        <span class="service-num">{service.num}</span>
-        <h3>{service.title}</h3>
-        <p>{service.desc}</p>
+    {SERVICES.map((service, idx) => (
+      <article class:list={["service-row", { "is-open": idx === 0 }]} data-service-item>
         <button
           type="button"
-          class="service-arrow"
-          data-open-brief
-          data-preset={service.title}
-          aria-label={`Pilih layanan ${service.title}`}
+          class="service-trigger"
+          aria-expanded={idx === 0 ? "true" : "false"}
         >
-          ↗
+          <span class="service-num">{service.num}</span>
+          <h3>{service.title}</h3>
+          <p>{service.desc}</p>
+          <span class="service-arrow" aria-hidden="true">+</span>
         </button>
+        <div class="service-panel">
+          <div class="service-panel-inner">
+            <ul class="service-deliverables">
+              {service.deliverables.map(item => <li>{item}</li>)}
+            </ul>
+            <button
+              type="button"
+              class="pill pill--lime service-cta"
+              data-open-brief
+              data-preset={service.title}
+            >
+              <span class="pill-dot" aria-hidden="true"></span>Diskusikan {service.title} ↗
+            </button>
+          </div>
+        </div>
       </article>
     ))}
   </div>
@@ -50,7 +64,37 @@ import TunnelClimax from "./TunnelClimax.astro";
       </div>
     ))}
   </div>
+
+  <div class="engagement-section">
+    <div class="anim-rule anim-rule--dark" data-reveal aria-hidden="true"></div>
+    <div class="engagement-head" data-reveal>
+      <h2>Dua model kerja sama.</h2>
+      <p>Pilih ritme kolaborasi yang paling sesuai dengan tahap dan kebutuhan bisnismu saat ini.</p>
+    </div>
+    <div class="engagement-grid">
+      {ENGAGEMENT_MODELS.map(model => (
+        <article class="engagement-card">
+          <span class="engagement-badge">{model.badge}</span>
+          <h3>{model.title}</h3>
+          <p class="engagement-sub">{model.subtitle}</p>
+          <ul class="engagement-points">
+            {model.points.map(point => <li>{point}</li>)}
+          </ul>
+          <button
+            type="button"
+            class="pill pill--light"
+            data-open-brief
+            data-preset={model.preset}
+          >
+            <span class="pill-dot" aria-hidden="true"></span>Pilih {model.title} ↗
+          </button>
+        </article>
+      ))}
+    </div>
+  </div>
 </section>
+
+<FaqSection />
 
 <TunnelClimax />
 

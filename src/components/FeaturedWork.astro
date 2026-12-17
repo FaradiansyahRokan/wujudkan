@@ -55,10 +55,16 @@ import { PROJECTS } from "../data/studio";
   </div>
 
   <div class="work-grid">
-    {PROJECTS.map(project => (
+    {PROJECTS.map((project, idx) => (
       <a
         href={`/karya/${project.slug}`}
-        class="project-card"
+        class:list={[
+          "project-card",
+          {
+            "project-card--featured": idx === 0 || idx === 3,
+            "project-card--stagger": idx === 2
+          }
+        ]}
         data-card
         data-tilt-card
         data-cursor="LIHAT ↗"
@@ -137,6 +143,7 @@ import { PROJECTS } from "../data/studio";
               <span aria-hidden="true">{project.title}</span>
             </span>
           </div>
+          <p class="project-summary">{project.sub}</p>
         </div>
       </a>
     ))}

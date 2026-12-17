@@ -26,9 +26,72 @@ export function initUI(scrollToTop: () => void): UIController {
     { signal }
   );
 
-  // Subtle tactile chime on pill buttons when audio is enabled
-  document.querySelectorAll<HTMLElement>(".pill, .service-arrow, .step-pill, .project-card").forEach(el => {
-    el.addEventListener("pointerenter", () => studioAudio.playTick(540), { signal });
+  // Live Jakarta WIB studio clock
+  const timeNodes = [...document.querySelectorAll<HTMLElement>("[data-jkt-time]")];
+  const jktFmt = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+  const syncClock = () => {
+    const label = `${jktFmt.format(new Date()).replace(".", ":")} WIB`;
+    timeNodes.forEach(node => {
+      node.textContent = label;
+    });
+  };
+  syncClock();
+  const clockTimer = window.setInterval(syncClock, 30_000);
+
+  // Subtle tactile chime on pill buttons & interactive triggers when audio is enabled
+  document
+    .querySelectorAll<HTMLElement>(".pill, .service-trigger, .faq-trigger, .step-pill, .project-card, .glance-cta")
+    .forEach(el => {
+      el.addEventListener("pointerenter", () => studioAudio.playTick(540), { signal });
+    });
+
+  // Expandable Capabilities Accordion (Clay-style)
+  const serviceItems = [...document.querySelectorAll<HTMLElement>("[data-service-item]")];
+  serviceItems.forEach(item => {
+    const trigger = item.querySelector<HTMLButtonElement>(".service-trigger");
+    trigger?.addEventListener(
+      "click",
+      () => {
+        studioAudio.playTick(460);
+        const willOpen = !item.classList.contains("is-open");
+        serviceItems.forEach(other => {
+          other.classList.remove("is-open");
+          other.querySelector(".service-trigger")?.setAttribute("aria-expanded", "false");
+        });
+        if (willOpen) {
+          item.classList.add("is-open");
+          trigger.setAttribute("aria-expanded", "true");
+        }
+      },
+      { signal }
+    );
+  });
+
+  // Expandable Buyer-Objection FAQ Accordion
+  const faqItems = [...document.querySelectorAll<HTMLElement>("[data-faq-item]")];
+  faqItems.forEach(item => {
+    const trigger = item.querySelector<HTMLButtonElement>(".faq-trigger");
+    trigger?.addEventListener(
+      "click",
+      () => {
+        studioAudio.playTick(460);
+        const willOpen = !item.classList.contains("is-open");
+        faqItems.forEach(other => {
+          other.classList.remove("is-open");
+          other.querySelector(".faq-trigger")?.setAttribute("aria-expanded", "false");
+        });
+        if (willOpen) {
+          item.classList.add("is-open");
+          trigger.setAttribute("aria-expanded", "true");
+        }
+      },
+      { signal }
+    );
   });
 
   // Floating 3-card stacked menu
@@ -173,6 +236,7 @@ export function initUI(scrollToTop: () => void): UIController {
   return {
     openBrief,
     destroy: () => {
+      window.clearInterval(clockTimer);
       setMenuOpen(false);
       ac.abort();
     }

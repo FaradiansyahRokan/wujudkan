@@ -1,0 +1,58 @@
+---
+import { GLANCE_CARDS } from "../data/studio";
+---
+
+<section class="glance-section" aria-labelledby="glance-heading">
+  <div class="anim-rule" data-reveal aria-hidden="true"></div>
+
+  <div class="glance-philosophy" data-reveal>
+    <h2 class="glance-thesis" id="glance-heading">
+      <span class="mask-line"><span>Kualitas di atas</span></span>
+      <span class="mask-line"><span>kuantitas.</span></span>
+    </h2>
+    <p class="glance-copy">
+      <span class="mask-line">
+        <span>Kami membatasi jumlah proyek aktif di setiap kuartal agar produkmu</span>
+      </span>
+      <span class="mask-line">
+        <span>dikerjakan langsung oleh tim inti—dengan perhatian penuh pada</span>
+      </span>
+      <span class="mask-line">
+        <span>detail desain, kecepatan, dan ketahanan kode.</span>
+      </span>
+    </p>
+  </div>
+
+  <div class="glance-grid">
+    {GLANCE_CARDS.map(card => (
+      <article class:list={["glance-card", `glance-card--${card.variant}`]}>
+        {card.variant === "stone" && card.stack ? (
+          <>
+            <div class="glance-card-head">
+              <span class="glance-kicker">{card.title}</span>
+            </div>
+            <ul class="industry-stack">
+              {card.stack.map((item, idx) => (
+                <li style={`--step-op: ${(1 - idx * 0.22).toFixed(2)}`}>{item}</li>
+              ))}
+            </ul>
+            <p class="glance-desc">{card.desc}</p>
+          </>
+        ) : (
+          <>
+            <div class="glance-card-head">
+              {card.metric && <strong class="glance-metric">{card.metric}</strong>}
+              <h3>{card.title}</h3>
+            </div>
+            <p class="glance-desc">{card.desc}</p>
+            {card.cta && (
+              <button type="button" class="glance-cta" data-open-brief>
+                {card.cta}
+              </button>
+            )}
+          </>
+        )}
+      </article>
+    ))}
+  </div>
+</section>

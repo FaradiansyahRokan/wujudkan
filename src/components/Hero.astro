@@ -1,11 +1,15 @@
 ---
-import { HERO_TRUST_POINTS } from "../data/studio";
+import { HERO_INDUSTRIES, HERO_TRUST_POINTS } from "../data/studio";
 ---
 
 <section class="hero" aria-labelledby="hero-title">
   <div class="hero-top">
     <h1 id="hero-title">Bentuk digital untuk bisnis yang bertumbuh.</h1>
     <div class="hero-lead">
+      <div class="hero-status-bar">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Jakarta, ID · <time data-jkt-time>--:-- WIB</time></span>
+      </div>
       <p>
         Wujudkan adalah studio desain dan pengembangan produk digital. Kami membantu bisnis
         membangun website yang meyakinkan, aplikasi internal yang rapi, hingga SaaS dari nol.
@@ -32,6 +36,8 @@ import { HERO_TRUST_POINTS } from "../data/studio";
       </div>
     </div>
 
+    <div class="anim-rule anim-rule--dark" data-reveal aria-hidden="true"></div>
+
     <div class="hero-trust-grid">
       {HERO_TRUST_POINTS.map(point => (
         <div class="trust-item">
@@ -40,6 +46,13 @@ import { HERO_TRUST_POINTS } from "../data/studio";
           <p>{point.desc}</p>
         </div>
       ))}
+    </div>
+
+    <div class="hero-industries">
+      <span class="hero-industries-label">Fokus Industri</span>
+      <ul class="hero-industries-list">
+        {HERO_INDUSTRIES.map(ind => <li>{ind}</li>)}
+      </ul>
     </div>
   </div>
 

@@ -35,6 +35,7 @@ export interface ServiceItem {
   num: string;
   title: string;
   desc: string;
+  deliverables: string[];
 }
 
 export interface PillarItem {
@@ -49,11 +50,40 @@ export interface TrustPoint {
   desc: string;
 }
 
+export interface GlanceCard {
+  variant: "dark" | "stone" | "light";
+  metric?: string;
+  title: string;
+  desc: string;
+  stack?: string[];
+  cta?: string;
+}
+
+export interface EngagementModel {
+  badge: string;
+  title: string;
+  subtitle: string;
+  points: string[];
+  preset: string;
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
 export const STUDIO_CONTACT = {
   email: "halo@wujudkan.id",
   whatsapp: "6281234567890",
   location: "Jakarta & Remote — Indonesia"
 };
+
+export const HERO_INDUSTRIES: string[] = [
+  "Retail & E-Commerce",
+  "Operasional & Logistik",
+  "Properti & Arsitektur",
+  "B2B & SaaS"
+];
 
 export const HERO_TRUST_POINTS: TrustPoint[] = [
   {
@@ -75,6 +105,28 @@ export const HERO_TRUST_POINTS: TrustPoint[] = [
     num: "04",
     title: "100% Milik Klien",
     desc: "Repositori kode, sistem desain, dan dokumentasi diserahkan penuh agar mudah dikembangkan kapan saja."
+  }
+];
+
+export const GLANCE_CARDS: GlanceCard[] = [
+  {
+    variant: "dark",
+    metric: "2–6 Minggu",
+    title: "Dari ide ke rilis pertama",
+    desc: "Siklus kerja terfokus agar bisnis tidak menunggu berbulan-bulan untuk mulai menguji pasar."
+  },
+  {
+    variant: "stone",
+    title: "Fokus Lintas Industri",
+    desc: "Solusi yang menyesuaikan alur kerja tiap industri.",
+    stack: ["Retail & Katalog", "Logistik & Gudang", "Arsitektur & Brand", "Platform SaaS"]
+  },
+  {
+    variant: "light",
+    metric: "100% In-House",
+    title: "Desain & kode satu atap",
+    desc: "Dikerjakan langsung oleh tim inti dengan serah terima repositori kode dan aset penuh.",
+    cta: "Diskusi Proyek ↗"
   }
 ];
 
@@ -242,32 +294,38 @@ export const SERVICES: ServiceItem[] = [
   {
     num: "01",
     title: "Website perusahaan",
-    desc: "Bangun kredibilitas di mata klien dan investor lewat website yang tajam, cepat, dan jelas alur kontaknya."
+    desc: "Bangun kredibilitas di mata klien dan investor lewat website yang tajam, cepat, dan jelas alur kontaknya.",
+    deliverables: ["Arsitektur Pesan", "Desain Editorial", "Optimasi SEO & Kecepatan", "CMS Mudah Diubah"]
   },
   {
     num: "02",
     title: "Website katalog",
-    desc: "Permudah pelanggan mencari, membandingkan, dan menanyakan produk tanpa tersesat di katalog PDF."
+    desc: "Permudah pelanggan mencari, membandingkan, dan menanyakan produk tanpa tersesat di katalog PDF.",
+    deliverables: ["Filter & Pencarian Instan", "Halaman Detail Produk", "Integrasi WhatsApp / Inquiry", "Manajemen Katalog"]
   },
   {
     num: "03",
     title: "Aplikasi internal",
-    desc: "Gantikan spreadsheet dan rekap manual dengan sistem operasional khusus untuk inventori, pesanan, dan timmu."
+    desc: "Gantikan spreadsheet dan rekap manual dengan sistem operasional khusus untuk inventori, pesanan, dan timmu.",
+    deliverables: ["Dashboard Operasional", "Hak Akses Multi-Tim", "Pelacakan Status Real-Time", "Ekspor Laporan"]
   },
   {
     num: "04",
     title: "Pengembangan SaaS",
-    desc: "Wujudkan ide produk berlangganan dari MVP hingga siap skala—lengkap dengan onboarding, billing, dan dashboard."
+    desc: "Wujudkan ide produk berlangganan dari MVP hingga siap skala—lengkap dengan onboarding, billing, dan dashboard.",
+    deliverables: ["Arsitektur Multi-User", "Onboarding & Auth", "Integrasi Pembayaran", "Analitik Pelanggan"]
   },
   {
     num: "05",
     title: "SaaS kustom",
-    desc: "Rancang modul dan aturan bisnis khusus yang tidak bisa dipenuhi software jadi atau template kaku."
+    desc: "Rancang modul dan aturan bisnis khusus yang tidak bisa dipenuhi software jadi atau template kaku.",
+    deliverables: ["Pemetaan Aturan Bisnis", "Modul Kustom", "Integrasi API Pihak Ketiga", "Dokumentasi Teknis"]
   },
   {
     num: "06",
     title: "Upgrade & redesign",
-    desc: "Perbarui website atau aplikasi lama yang terasa lambat dan ketinggalan zaman agar kembali meyakinkan."
+    desc: "Perbarui website atau aplikasi lama yang terasa lambat dan ketinggalan zaman agar kembali meyakinkan.",
+    deliverables: ["Audit UX & Performa", "Perombakan Antarmuka", "Migrasi Tanpa Downtime", "Skor Kecepatan 95+"]
   }
 ];
 
@@ -289,10 +347,64 @@ export const PILLARS: PillarItem[] = [
   }
 ];
 
+export const ENGAGEMENT_MODELS: EngagementModel[] = [
+  {
+    badge: "MODEL 01",
+    title: "Proyek Terarah",
+    subtitle: "Ruang lingkup, jadwal, dan biaya tetap sejak awal.",
+    points: [
+      "Cocok untuk website perusahaan, katalog, redesign, atau MVP awal",
+      "Milestone mingguan dengan link preview langsung",
+      "Garansi penyesuaian pasca-rilis & serah terima penuh"
+    ],
+    preset: "Website perusahaan"
+  },
+  {
+    badge: "MODEL 02",
+    title: "Partner Produk",
+    subtitle: "Tim desain & engineering berkelanjutan untuk produk yang terus tumbuh.",
+    points: [
+      "Cocok untuk aplikasi internal kompleks dan pengembangan SaaS",
+      "Prioritas fitur fleksibel setiap siklus sprint",
+      "Pemeliharaan performa, iterasi UX, dan ekspansi modul"
+    ],
+    preset: "Pengembangan SaaS"
+  }
+];
+
+export const FAQ_ITEMS: FaqItem[] = [
+  {
+    question: "Kalau baru punya ide kasar dan belum ada desain, apakah bisa dibantu dari nol?",
+    answer:
+      "Bisa. Justru sebagian besar proyek kami dimulai dari tahap pemetaan ide. Kami bantu menyusun alur pengguna, struktur halaman, hingga prototipe visual yang bisa kamu uji sebelum masuk ke penulisan kode."
+  },
+  {
+    question: "Berapa lama waktu pengerjaan rata-rata sampai siap digunakan?",
+    answer:
+      "Untuk website perusahaan atau website katalog umumnya selesai dalam 2–4 minggu. Untuk aplikasi internal atau MVP SaaS kustom berkisar 4–8 minggu tergantung kompleksitas modul dan integrasi."
+  },
+  {
+    question: "Bagaimana sistem pembayaran dan tahapan kerjanya?",
+    answer:
+      "Pembayaran dibagi bertahap berdasarkan milestone yang disepakati—dimulai dari uang muka saat pemetaan, tahap persetujuan desain/prototipe, dan pelunasan saat sistem siap diluncurkan."
+  },
+  {
+    question: "Apakah source code dan aset desain sepenuhnya menjadi milik kami?",
+    answer:
+      "Ya, 100%. Setelah proyek selesai, seluruh repositori kode, aset desain, dan akses deployment diserahkan sepenuhnya kepada timmu tanpa ketergantungan lisensi tersembunyi."
+  },
+  {
+    question: "Bagaimana jika setelah rilis tim kami butuh penyesuaian atau fitur tambahan?",
+    answer:
+      "Setiap proyek sudah termasuk masa pendampingan dan garansi penyesuaian pasca-rilis. Jika produk terus berkembang, kamu juga bisa melanjutkan dengan skema Partner Produk secara berkala."
+  }
+];
+
 export const BRIEF_CHIPS = [
   "Website perusahaan",
   "Website katalog",
   "Aplikasi internal",
   "Pengembangan SaaS",
-  "Upgrade & redesign"
+  "Upgrade & redesign",
+  "Partner Produk"
 ];
