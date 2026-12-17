@@ -163,6 +163,8 @@ export function bootStudio(): () => void {
   const heroGL = heroCanvas ? initShaderCanvas(heroCanvas, HERO_FS) : null;
   const heroPtr = { tx: 0, ty: 0, x: 0, y: 0 };
   let heroVisible = true;
+  let heroSizeDirty = true;
+  let heroSize = { w: 1, h: 1 };
 
   if (heroStage) {
     heroStage.addEventListener(
@@ -196,10 +198,13 @@ export function bootStudio(): () => void {
     if (!heroStage || !heroCanvas || !heroGL || !heroVisible) return;
     heroPtr.x = lerp(heroPtr.x, heroPtr.tx, 0.065);
     heroPtr.y = lerp(heroPtr.y, heroPtr.ty, 0.065);
-    const { w, h } = syncCanvasSize(heroCanvas, heroStage, 1.5);
+    if (heroSizeDirty) {
+      heroSize = syncCanvasSize(heroCanvas, heroStage, 1.5);
+      heroSizeDirty = false;
+    }
     const { gl } = heroGL;
-    gl.viewport(0, 0, w, h);
-    gl.uniform2f(heroGL.uRes, w, h);
+    gl.viewport(0, 0, heroSize.w, heroSize.h);
+    gl.uniform2f(heroGL.uRes, heroSize.w, heroSize.h);
     gl.uniform1f(heroGL.uTime, reduced.matches ? 1.2 : time * 0.001);
     gl.uniform2f(heroGL.uMouse, heroPtr.x, heroPtr.y);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -222,7 +227,28 @@ export function bootStudio(): () => void {
   const morphGL = morphCanvas ? initShaderCanvas(morphCanvas, MORPH_FS) : null;
 
   const morphPtr = { x: 0, y: 0 };
-  let morphVisible = true;
+  let morphVisible = false;
+  let morphGeomDirty = true;
+  let morphGeom = { startX: 0, startY: 0, startW: 480, startH: 310, topMargin: 92, endW: 960, endH: 560, travel: 1000 };
+
+  function measureMorphGeom() {
+    if (!morphSticky || !morphSlot || !morphRunway) return;
+    const stickyRect = morphSticky.getBoundingClientRect();
+    const slotRect = morphSlot.getBoundingClientRect();
+    const topMargin = Math.max(82, stickyRect.height * 0.115);
+    const bottomMargin = Math.max(54, stickyRect.height * 0.08);
+    morphGeom = {
+      startX: slotRect.left - stickyRect.left,
+      startY: slotRect.top - stickyRect.top,
+      startW: slotRect.width,
+      startH: slotRect.height,
+      topMargin,
+      endW: stickyRect.width,
+      endH: Math.max(360, stickyRect.height - topMargin - bottomMargin),
+      travel: Math.max(1, morphRunway.offsetHeight - morphSticky.offsetHeight)
+    };
+    morphGeomDirty = false;
+  }
 
   /**
    * Builds a smooth, elastic Bézier silhouette with live edge pinches ("cubitan"),
@@ -293,6 +319,16 @@ export function bootStudio(): () => void {
     ].join(" ");
   }
 
+  if (morphSection) {
+    const obs = new IntersectionObserver(
+      entries => {
+        morphVisible = entries[0]?.isIntersecting ?? false;
+      },
+      { rootMargin: "240px" }
+    );
+    obs.observe(morphSection);
+    observers.push(obs);
+  }
   if (morphFrame) {
     morphFrame.addEventListener(
       "pointermove",
@@ -315,14 +351,6 @@ export function bootStudio(): () => void {
       },
       { signal }
     );
-    const obs = new IntersectionObserver(
-      entries => {
-        morphVisible = entries[0]?.isIntersecting ?? true;
-      },
-      { rootMargin: "200px" }
-    );
-    obs.observe(morphFrame);
-    observers.push(obs);
   }
 
   const storyIndex = document.getElementById("story-index");
@@ -364,7 +392,12 @@ export function bootStudio(): () => void {
   });
 
   function renderMorph(time: number) {
-    if (!morphSection || !morphRunway || !morphSticky || !morphSlot || !morphFrame || !morphWrap) return;
+    if (!morphSection || !morphRunway || !morphSticky || !morphSlot || !morphFrame || !morphWrap || !morphVisible) {
+      prevScrollY = window.scrollY;
+      return;
+    }
+
+    if (morphGeomDirty) measureMorphGeom();
 
     const secRect = morphSection.getBoundingClientRect();
     const ribDraw = clamp((window.innerHeight - secRect.top) / (window.innerHeight * 1.1));
@@ -384,8 +417,7 @@ export function bootStudio(): () => void {
     }
 
     const runwayRect = morphRunway.getBoundingClientRect();
-    const travel = Math.max(1, morphRunway.offsetHeight - morphSticky.offsetHeight);
-    const rawProgress = clamp(-runwayRect.top / travel);
+    const rawProgress = clamp(-runwayRect.top / morphGeom.travel);
     if (Math.abs(rawProgress - smoothMorph) > 0.06) manualStory = null;
     smoothMorph = lerp(smoothMorph, rawProgress, 0.11);
     const p = smoothMorph;
@@ -395,18 +427,7 @@ export function bootStudio(): () => void {
     const teaserOp = 1 - smoothstep(0.08, 0.2, p);
     const interior = smoothstep(0.26, 0.42, p);
 
-    const stickyRect = morphSticky.getBoundingClientRect();
-    const slotRect = morphSlot.getBoundingClientRect();
-
-    const startX = slotRect.left - stickyRect.left;
-    const startY = slotRect.top - stickyRect.top;
-    const startW = slotRect.width;
-    const startH = slotRect.height;
-
-    const topMargin = Math.max(82, stickyRect.height * 0.115);
-    const bottomMargin = Math.max(54, stickyRect.height * 0.08);
-    const endW = stickyRect.width;
-    const endH = Math.max(360, stickyRect.height - topMargin - bottomMargin);
+    const { startX, startY, startW, startH, topMargin, endW, endH } = morphGeom;
 
     // 3D Peel + Elastic Wave/Pinch Silhouette + Weightless Floating
     const peel = Math.sin(Math.PI * expand);
@@ -484,6 +505,8 @@ export function bootStudio(): () => void {
   const tunnelHeading = document.getElementById("tunnel-heading");
   const tunnelGL = tunnelCanvas ? initShaderCanvas(tunnelCanvas, TUNNEL_FS) : null;
   let tunnelVisible = false;
+  let tunnelSizeDirty = true;
+  let tunnelSize = { w: 1, h: 1 };
   let smoothTunnel = 0;
 
   if (tunnelSection) {
@@ -504,10 +527,13 @@ export function bootStudio(): () => void {
     const raw = clamp(-rect.top / travel);
     smoothTunnel = lerp(smoothTunnel, raw, 0.12);
 
-    const { w, h } = syncCanvasSize(tunnelCanvas, tunnelCanvas.parentElement || tunnelSection, 1.25);
+    if (tunnelSizeDirty) {
+      tunnelSize = syncCanvasSize(tunnelCanvas, tunnelCanvas.parentElement || tunnelSection, 1.25);
+      tunnelSizeDirty = false;
+    }
     const { gl } = tunnelGL;
-    gl.viewport(0, 0, w, h);
-    gl.uniform2f(tunnelGL.uRes, w, h);
+    gl.viewport(0, 0, tunnelSize.w, tunnelSize.h);
+    gl.uniform2f(tunnelGL.uRes, tunnelSize.w, tunnelSize.h);
     gl.uniform1f(tunnelGL.uTime, reduced.matches ? 0 : time * 0.001);
     gl.uniform2f(tunnelGL.uMouse, heroPtr.x, heroPtr.y);
     gl.uniform1f(tunnelGL.uProgress, reduced.matches ? 0.5 : smoothTunnel);
@@ -565,9 +591,28 @@ export function bootStudio(): () => void {
   if (morphFrame) darkSections.push(morphFrame);
   if (heroStage) darkSections.push(heroStage);
 
+  let lastThemeScrollY = -1;
+  let themeDirty = true;
+
+  window.addEventListener(
+    "resize",
+    () => {
+      heroSizeDirty = true;
+      morphGeomDirty = true;
+      tunnelSizeDirty = true;
+      themeDirty = true;
+    },
+    { passive: true, signal }
+  );
+
   function updateThemeAndRail() {
+    const sy = window.scrollY;
+    if (!themeDirty && sy === lastThemeScrollY) return;
+    lastThemeScrollY = sy;
+    themeDirty = false;
+
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    document.documentElement.style.setProperty("--scroll-pct", clamp(window.scrollY / maxScroll).toFixed(4));
+    document.documentElement.style.setProperty("--scroll-pct", clamp(sy / maxScroll).toFixed(4));
 
     const inDark = darkSections.some(sec => {
       const r = sec.getBoundingClientRect();
@@ -576,10 +621,14 @@ export function bootStudio(): () => void {
     document.documentElement.classList.toggle("is-dark", inDark);
   }
 
-  // 8. Unified 60fps+ loop
+  // 8. Unified 60fps+ loop (auto-pauses when browser tab is hidden)
   let rafId = 0;
   let lastTime = 0;
   function loop(time: number) {
+    if (document.hidden) {
+      rafId = 0;
+      return;
+    }
     const dt = lastTime ? Math.min(0.05, (time - lastTime) / 1000) : 1 / 60;
     lastTime = time;
 
@@ -596,6 +645,17 @@ export function bootStudio(): () => void {
     rafId = requestAnimationFrame(loop);
   }
   rafId = requestAnimationFrame(loop);
+
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (!document.hidden && !rafId) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(loop);
+      }
+    },
+    { signal }
+  );
 
   return () => {
     cancelAnimationFrame(rafId);

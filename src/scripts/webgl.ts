@@ -81,12 +81,12 @@ export const HERO_FS = `
     float dist = 0.0;
     float hit = 0.0;
     float matMix = 0.0;
-    for (int i = 0; i < 64; i++) {
+    for (int i = 0; i < 48; i++) {
       vec3 p = ro + rd * dist;
       vec2 res = map(p);
-      if (res.x < 0.002) { hit = 1.0; matMix = res.y; break; }
-      dist += res.x * 0.85;
-      if (dist > 7.0) break;
+      if (res.x < 0.0025) { hit = 1.0; matMix = res.y; break; }
+      dist += res.x * 0.92;
+      if (dist > 6.5) break;
     }
 
     vec3 col = bg;
