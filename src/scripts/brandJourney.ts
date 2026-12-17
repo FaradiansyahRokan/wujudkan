@@ -1,20 +1,24 @@
 const clamp = (v: number, min = 0, max = 1) => Math.max(min, Math.min(max, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fixed = (v: number) => v.toFixed(1);
+const smooth = (from: number, to: number, value: number) => {
+  const t = clamp((value - from) / (to - from));
+  return t * t * (3 - 2 * t);
+};
 
 function cubic(a: number, b: number, c: number, d: number, t: number) {
   const u = 1 - t;
   return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
 }
 
-// Hand-crafted organic stop-motion blob silhouettes (boil on twos without heavy SVG filters)
+// Ink contours are held between poses while the center follows the scroll continuously.
 const BLOB_SHAPES = [
-  "54% 46% 42% 58% / 48% 58% 42% 52%",
-  "42% 58% 56% 44% / 56% 40% 60% 44%",
-  "60% 40% 44% 56% / 44% 62% 38% 56%",
-  "46% 54% 62% 38% / 52% 44% 56% 48%",
-  "58% 42% 38% 62% / 46% 54% 46% 54%",
-  "44% 56% 52% 48% / 60% 42% 58% 40%"
+  "66% 34% 48% 52% / 53% 66% 34% 47%",
+  "49% 51% 63% 37% / 38% 57% 43% 62%",
+  "58% 42% 34% 66% / 61% 49% 51% 39%",
+  "42% 58% 55% 45% / 48% 36% 64% 52%",
+  "51% 49% 67% 33% / 62% 55% 45% 38%",
+  "64% 36% 41% 59% / 40% 62% 38% 60%"
 ];
 
 interface CachedGeom {
@@ -40,13 +44,16 @@ interface BurstState {
 export function initBrandJourney(reducedMotion: MediaQueryList) {
   const rootEl = document.getElementById("brand-journey");
   const blob = document.getElementById("bj-blob");
+  const trail = document.getElementById("bj-trail");
+  const wake = document.getElementById("bj-wake");
+  const wakeGlint = document.getElementById("bj-wake-glint");
   const trailDrops = Array.from(document.querySelectorAll<SVGPathElement>("#bj-trail .bj-drop"));
   const burstSplats = Array.from(document.querySelectorAll<SVGPathElement>("#bj-burst .bj-splat"));
   const burstStreaks = Array.from(document.querySelectorAll<SVGPathElement>("#bj-burst .bj-streak"));
   const originDot = document.querySelector<HTMLElement>(".site-header .wordmark-dot");
   const slots = Array.from(document.querySelectorAll<HTMLElement>("[data-morph-slot]"));
 
-  if (!rootEl || !blob || !originDot || !slots.length) return;
+  if (!rootEl || !blob || !originDot || !trail || !wake || !wakeGlint || !slots.length) return;
 
   const doc = document.documentElement;
   const menuToggle = document.getElementById("menu-toggle");
@@ -61,9 +68,12 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
   let lastLanded = 0;
   let lastScrollY = -1;
   let lastBoilTick = -1;
+  let lastWakeTick = -1;
+  let scrollDirection = 1;
   let trailVisible = false;
   let smoothFlightP = 0;
   let activeFlightTo = -1;
+  let useLocalOrigin = false;
   let stampTimeout = 0;
 
   const burst: BurstState = {
@@ -126,9 +136,8 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
   function hideTrail() {
     if (!trailVisible) return;
     trailVisible = false;
-    for (let i = 0; i < trailDrops.length; i++) {
-      trailDrops[i].style.opacity = "0";
-    }
+    lastWakeTick = -1;
+    trail.setAttribute("opacity", "0");
   }
 
   function hideBurst() {
@@ -277,8 +286,8 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
 
     const centerY = rect.top + rect.h * 0.5;
     const vy = centerY / vh;
-    const startY = kind === "card" || kind === "layer" ? 0.96 : 0.92;
-    const landY = kind === "card" || kind === "layer" ? 0.56 : 0.54;
+    const startY = kind === "card" || kind === "layer" ? 0.99 : 0.94;
+    const landY = kind === "card" || kind === "layer" ? 0.44 : 0.42;
     return clamp((startY - vy) / (startY - landY));
   }
 
@@ -312,6 +321,11 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     // Fast idle exit: if user isn't scrolling and ink is landed (not mid-air), skip all work!
     if (sy === lastScrollY && currentStation >= 0 && !burst.active) {
       return;
+    }
+    if (lastScrollY >= 0 && Math.abs(sy - lastScrollY) >= .2) {
+      const nextDirection = sy > lastScrollY ? 1 : -1;
+      if (nextDirection !== scrollDirection) lastWakeTick = -1;
+      scrollDirection = nextDirection;
     }
     lastScrollY = sy;
 
@@ -348,86 +362,112 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     }
 
     // Smooth 60fps trajectory coupled with crisp stop-motion shape boil & ink droplets!
+    const fromRaw = getStationRect(flightFrom, sy);
+    const toRaw = getStationRect(flightTo, sy);
+    const sourceX = fromRaw.left + fromRaw.w * .5;
+    const sourceY = fromRaw.top + fromRaw.h * .5;
+    const toCx = clamp(toRaw.left + toRaw.w * .5, 14, vw - 14);
+    const toCy = clamp(toRaw.top + toRaw.h * .5, 74, vh - 18);
     if (activeFlightTo !== flightTo) {
+      useLocalOrigin = sourceY < 68 || sourceY > vh - 30 ||
+        Math.hypot(sourceX - toCx, sourceY - toCy) > Math.min(vh * .42, 330);
       activeFlightTo = flightTo;
+      lastWakeTick = -1;
+      lastBoilTick = -1;
       smoothFlightP = rawProgress;
     } else {
       smoothFlightP = mix(smoothFlightP, rawProgress, 0.32);
     }
     const p = clamp(smoothFlightP);
 
-    const fromRaw = getStationRect(flightFrom, sy);
-    const toRaw = getStationRect(flightTo, sy);
-
-    const fromCx = fromRaw.left + fromRaw.w * 0.5;
-    const fromCy = Math.max(-18, Math.min(vh + 28, fromRaw.top + fromRaw.h * 0.5));
-    const toCx = toRaw.left + toRaw.w * 0.5;
-    const toCy = Math.max(-18, Math.min(vh + 28, toRaw.top + toRaw.h * 0.5));
-
-    const sideDir = flightTo % 2 === 1 ? 1 : -1;
-    const flank = Math.min(vw * 0.16, 150) * sideDir;
-    const jumpLift = Math.min(180, Math.max(76, Math.abs(toCy - fromCy) * 0.32));
+    // When sections are far apart, compose the leap near its next target.
+    const sideDir = toCx > vw * .53 ? -1 : 1;
+    const rise = Math.min(vh * .25, 215);
+    const entryOffset = Math.min(vw * .18, 150);
+    const fromCx = useLocalOrigin ? clamp(toCx + sideDir * entryOffset, 28, vw - 28) : sourceX;
+    const fromCy = useLocalOrigin ? Math.max(104, toCy - rise) : clamp(sourceY, 74, vh - 18);
+    const flank = Math.min(vw * .075, 64) * sideDir;
+    const lift = Math.min(66, Math.max(25, Math.abs(toCy - fromCy) * .23));
 
     const arcPoint = (t: number) => {
       const ct = clamp(t);
-      const x = cubic(fromCx, fromCx + flank, toCx + flank * 0.6, toCx, ct);
-      const baseY = cubic(fromCy, fromCy - jumpLift * 0.65, toCy - jumpLift, toCy, ct);
-      const hop = Math.sin(ct * Math.PI) * jumpLift * 0.44;
-      return { x, y: baseY - hop };
+      return {
+        x: cubic(fromCx, clamp(fromCx + flank, 28, vw - 28), toCx + flank * .36, toCx, ct),
+        y: cubic(fromCy, Math.max(78, fromCy - lift), Math.max(78, toCy - lift * 1.15), toCy, ct)
+      };
     };
 
     const pos = arcPoint(p);
-    const ahead = arcPoint(Math.min(1, p + 0.06));
-    const behind = arcPoint(Math.max(0, p - 0.06));
-    const angleRad = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
-    const angleDeg = (angleRad * 180) / Math.PI;
-
-    // Stepped stop-motion boil clock (~12fps) for organic ink silhouettes & droplet scatter
-    const boilTick = Math.floor(now / 82);
-    const stepIdx = Math.floor(p * 12);
-    const swell = Math.sin(p * Math.PI);
-    const blobCore = 56 + (flightTo % 2) * 14;
-    const targetW = mix(fromRaw.w, toRaw.w, p);
-    const targetH = mix(fromRaw.h, toRaw.h, p);
-    const curW = mix(targetW, Math.min(Math.max(blobCore, targetW * 0.45), 96), swell * 0.88);
-    const curH = mix(targetH, Math.min(Math.max(blobCore * 0.86, targetH * 0.45), 82), swell * 0.88);
-
-    // GPU-only scale from base 100x100px blob (ZERO width/height layout reflow!)
-    const sx = (curW / 100) * (1 + swell * 0.22);
-    const syScale = (curH / 100) * (1 - swell * 0.16);
-    const boilWobble = ((boilTick % 3) - 1) * 2.6;
+    const ahead = arcPoint(p + .035 * scrollDirection);
+    const behind = arcPoint(p - .035 * scrollDirection);
+    const heading = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
+    const angle = heading * 180 / Math.PI;
+    const nx = -Math.sin(heading);
+    const ny = Math.cos(heading);
+    const boilTick = Math.floor(now / 83);
+    const swell = Math.sin(Math.PI * p);
+    const departure = smooth(.015, .27, p);
+    const landing = smooth(.72, .97, p);
+    const kind = slots[flightTo - 1].dataset.morphSlot;
+    const coreW = kind === "card" || kind === "layer" ? 74 : 53;
+    const coreH = kind === "card" ? 61 : 45;
+    const width = mix(mix(useLocalOrigin ? 12 : fromRaw.w, coreW, departure), toRaw.w, landing);
+    const height = mix(mix(useLocalOrigin ? 12 : fromRaw.h, coreH, departure), toRaw.h, landing);
+    const stretch = swell * (kind === "layer" ? .32 : .24);
 
     if (blob.hidden) blob.hidden = false;
-    blob.style.transform = `translate3d(${fixed(pos.x)}px, ${fixed(pos.y)}px, 0) translate(-50%, -50%) rotate(${fixed(angleDeg * swell * 0.45 + boilWobble)}deg) scale(${sx.toFixed(3)}, ${syScale.toFixed(3)})`;
-
-    // Only swap organic border-radius on discrete stop-motion ticks
+    // Stroke stays aligned with the path in both scroll directions and relaxes into the slot.
+    blob.style.transform = `translate3d(${fixed(pos.x)}px, ${fixed(pos.y)}px, 0) translate(-50%, -50%) rotate(${fixed(angle)}deg) scale(${(1 + stretch).toFixed(3)}, ${(1 - stretch * .54).toFixed(3)}) rotate(${fixed(-angle)}deg) scale(${(width / 100).toFixed(3)}, ${(height / 100).toFixed(3)})`;
     if (boilTick !== lastBoilTick) {
       lastBoilTick = boilTick;
-      const shape = BLOB_SHAPES[(stepIdx + boilTick) % BLOB_SHAPES.length];
-      blob.style.borderRadius = swell > 0.3 ? shape : `${fixed(mix(fromRaw.radius, toRaw.radius, p))}px`;
+      const shape = BLOB_SHAPES[(flightTo + boilTick) % BLOB_SHAPES.length];
+      blob.style.borderRadius = swell > .43 ? shape : `${fixed(mix(fromRaw.radius, toRaw.radius, p))}px`;
+      blob.style.setProperty("--bj-grain-x", `${(boilTick * 11) % 64}px`);
+      blob.style.setProperty("--bj-grain-y", `${(boilTick * 19) % 64}px`);
     }
 
-    // Trailing organic ink droplets ("nyiprat") positioned via GPU transform
+    // A tapered ribbon follows the actual curve, leaving separate drops after the tip.
+    const wakeAmount = smooth(.04, .22, p) * (1 - smooth(.75, .92, p));
+    if (wakeAmount <= .01) {
+      hideTrail();
+      return;
+    }
     trailVisible = true;
-    const perpX = -Math.sin(angleRad);
-    const perpY = Math.cos(angleRad);
+    trail.setAttribute("opacity", wakeAmount.toFixed(3));
+    const wakeTick = Math.floor(now / 48);
+    if (wakeTick === lastWakeTick) return;
+    lastWakeTick = wakeTick;
 
-    for (let idx = 0; idx < trailDrops.length; idx++) {
-      const drop = trailDrops[idx];
-      const tp = p - 0.058 * (idx + 1);
-      if (tp <= 0.01) {
+    const along = (delay: number) => arcPoint(p - delay * scrollDirection);
+    const middle = along(.065);
+    const tail = along(.138);
+    const side = Math.min(21, height * .35);
+    const bend = Math.sin(boilTick * 2.2 + flightTo) * 7 * wakeAmount;
+    const neck = side * .43;
+    const tip = side * .13;
+    const at = (point: {x: number; y: number}, offset = 0) =>
+      `${fixed(point.x + nx * offset)} ${fixed(point.y + ny * offset)}`;
+    wake.setAttribute("d", [
+      `M${at(pos, side)}`,
+      `Q${at(middle, neck + bend)} ${at(tail, tip)}`,
+      `Q${at(along(.154), bend * .2)} ${at(tail, -tip)}`,
+      `Q${at(middle, -neck + bend)} ${at(pos, -side)}Z`
+    ].join(" "));
+    wakeGlint.setAttribute("d", `M${at(along(.021), side * .36)} Q${at(middle, bend + neck * .48)} ${at(along(.119), tip)}`);
+
+    trailDrops.forEach((drop, index) => {
+      const lag = .157 + index * .025;
+      const t = p - lag * scrollDirection;
+      if (t <= 0 || t >= 1) {
         drop.style.opacity = "0";
-        continue;
+        return;
       }
-      const pt = arcPoint(tp);
-      const scatterSign = idx % 2 === 0 ? 1 : -1;
-      const scatter = scatterSign * (8 + (idx % 3) * 10 + ((boilTick + idx) % 3) * 3.5) * swell;
-      const dx = pt.x + perpX * scatter;
-      const dy = pt.y + perpY * scatter;
-      const sc = Math.max(0.32, (1.18 - idx * 0.12) * (0.55 + swell * 0.65));
-      drop.setAttribute("transform", `translate(${fixed(dx)} ${fixed(dy)}) rotate(${fixed(angleDeg + scatterSign * 18)}) scale(${sc.toFixed(2)})`);
-      drop.style.opacity = String(clamp(swell * 1.25 - idx * 0.08, 0.16, 0.94));
-    }
+      const point = arcPoint(t);
+      const eddy = (index % 2 ? -1 : 1) * (4 + index * 1.8 + bend * .4) * swell;
+      const scale = (.82 - index * .085) * (.64 + swell * .31);
+      drop.setAttribute("transform", `translate(${at(point, eddy)}) rotate(${fixed(angle + eddy)}) scale(${scale.toFixed(2)})`);
+      drop.style.opacity = (1 - index * .105).toFixed(2);
+    });
   }
 
   return { render, clear };

@@ -2,6 +2,7 @@ import { MORPH_STORIES } from "../data/studio";
 import { HERO_FS, MORPH_FS, TUNNEL_FS, initShaderCanvas, syncCanvasSize } from "./webgl";
 import { initUI } from "./ui";
 import { runBrandSplash } from "./splash";
+import { initBrandJourney } from "./brandJourney";
 
 declare global {
   interface Window {
@@ -27,6 +28,7 @@ export function bootStudio(): () => void {
   const observers: IntersectionObserver[] = [];
 
   const stopSplash = runBrandSplash(reduced);
+  const brandJourney = initBrandJourney(reduced);
 
   // 1. Smooth scroll (Locomotive / Lenis)
   let loco: { lenisInstance?: { scrollTo: (target: number) => void }; destroy?: () => void } | null = null;
@@ -703,6 +705,7 @@ export function bootStudio(): () => void {
     renderMorph(time);
     renderTunnel(time);
     updateThemeAndRail();
+    brandJourney?.render(time);
     rafId = requestAnimationFrame(loop);
   }
   rafId = requestAnimationFrame(loop);
@@ -721,6 +724,7 @@ export function bootStudio(): () => void {
   return () => {
     cancelAnimationFrame(rafId);
     stopSplash();
+    brandJourney?.clear();
     ac.abort();
     ui.destroy();
     observers.forEach(o => o.disconnect());
