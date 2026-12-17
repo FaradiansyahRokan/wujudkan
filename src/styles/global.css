@@ -2310,14 +2310,28 @@ dialog input[type="text"] {
   fill: var(--lime);
   opacity: 0;
 }
-.bj-wake { fill: url(#bj-watercolor); }
-.bj-wake-glint {
+.bj-wake {
+  fill: url(#bj-watercolor);
+  stroke: #d2ef9a;
+  stroke-opacity: .69;
+  stroke-width: 1;
+}
+.bj-pigment { mix-blend-mode: multiply; opacity: .32; }
+.bj-pencil {
   fill: none;
-  stroke: #f7ffce;
-  stroke-opacity: .62;
-  stroke-width: 1.1;
+  stroke: #294f33;
+  stroke-opacity: .51;
+  stroke-width: .85;
+  stroke-linecap: round;
+  stroke-dasharray: 8 2 2 3 5 1;
+}
+.bj-wake-glint, .bj-caustic {
+  fill: none;
+  stroke: url(#bj-caustic);
   stroke-linecap: round;
 }
+.bj-wake-glint { stroke-width: 1.35; stroke-dasharray: 12 2 5 1; }
+.bj-caustic { stroke-width: 2.6; }
 .bj-streak {
   fill: none;
   stroke: var(--lime);
@@ -2329,8 +2343,6 @@ dialog input[type="text"] {
   z-index: 1;
   top: 0;
   left: 0;
-  width: 100px;
-  height: 100px;
   pointer-events: none;
   background-color: var(--lime);
   background-image:
@@ -2355,15 +2367,16 @@ html.is-dark .site-header .wordmark-dot.is-hollow {
   border-color: var(--lime);
 }
 
-/* Stop-motion 3-frame stamp impact jolt when a slot gets filled */
+/* The impact changes the lighting without moving the element from its landing point. */
 @keyframes morph-stamp {
-  0% { transform: scale(1.035) rotate(-0.85deg); }
-  50% { transform: scale(0.985) rotate(0.45deg); }
-  100% { transform: scale(1) rotate(0deg); }
+  from { outline-color: #d4f86b8a; outline-offset: 1px; }
+  to { outline-color: #d4f86b00; outline-offset: 8px; }
 }
 .morph-slot.is-stamped {
+  outline: 1px solid transparent;
   animation: morph-stamp 220ms steps(3, end);
 }
+.morph-slot:focus-visible { outline-color: currentColor; }
 
 /* Slot 1: Display Text Highlight Pill ("terukur.") */
 .mask-line--morph {
@@ -2474,7 +2487,7 @@ html.has-morph-journey .morph-slot--button.is-filled {
   background-color: var(--lime) !important;
   background-image: var(--brand-grain);
   background-size: 64px 64px;
-  border-color: var(--lime) !important;
+  border: 1.75px solid var(--lime) !important;
   color: var(--ink) !important;
 }
 

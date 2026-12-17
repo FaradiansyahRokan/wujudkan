@@ -1,21 +1,35 @@
 ---
-// Lightweight GPU-friendly stop-motion ink traveler & radial splash overlay
-// Uses pre-shaped organic hand-inked SVG paths (zero heavy feTurbulence filter)
+// A continuous liquid silhouette and its detached spray, painted in viewport coordinates.
 ---
 
 <div class="brand-journey" id="brand-journey" aria-hidden="true">
   <div class="bj-blob" id="bj-blob" hidden></div>
   <svg class="bj-svg" id="bj-svg" focusable="false">
     <defs>
-      <linearGradient id="bj-watercolor" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
-        <stop offset="0%" stop-color="#edfaae" />
-        <stop offset="42%" stop-color="#d4f86b" />
-        <stop offset="100%" stop-color="#8ab846" />
+      <linearGradient id="bj-watercolor" x1=".12" y1=".08" x2=".88" y2=".94">
+        <stop offset="0" stop-color="#f4ffcf" stop-opacity=".99" />
+        <stop offset=".23" stop-color="#e5fa9b" stop-opacity=".92" />
+        <stop offset=".51" stop-color="#a8d27b" stop-opacity=".72" />
+        <stop offset=".79" stop-color="#739b40" stop-opacity=".9" />
+        <stop offset="1" stop-color="#375a31" stop-opacity=".9" />
       </linearGradient>
+      <linearGradient id="bj-caustic" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffffea" stop-opacity=".99" />
+        <stop offset=".6" stop-color="#f8ffd7" stop-opacity=".78" />
+        <stop offset="1" stop-color="#e9ffac" stop-opacity=".02" />
+      </linearGradient>
+      <filter id="bj-brush-grain" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".57" numOctaves="2" seed="29" result="grain" />
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 .9 .13  0 0 0 .86 .18  0 0 0 .75 .16  0 0 0 0 1" result="pigment" />
+        <feComposite in="pigment" in2="SourceAlpha" operator="in" />
+      </filter>
     </defs>
     <g id="bj-trail" opacity="0">
       <path class="bj-wake" id="bj-wake" />
+      <use href="#bj-wake" class="bj-pigment" filter="url(#bj-brush-grain)" />
+      <path class="bj-pencil" id="bj-water-pencil" />
       <path class="bj-wake-glint" id="bj-wake-glint" />
+      <path class="bj-caustic" id="bj-water-caustic" />
       <path class="bj-drop" d="M-9,-2 C-8,-9 2,-10 8,-4 C12,1 9,9 1,9 C-6,9 -11,4 -9,-2 Z" />
       <path class="bj-drop" d="M-8,-1 C-7,-8 3,-9 8,-3 C11,2 7,8 0,8 C-6,8 -10,4 -8,-1 Z" />
       <path class="bj-drop" d="M-7,-2 C-5,-8 4,-8 7,-2 C10,3 5,8 -1,7 C-6,7 -9,3 -7,-2 Z" />

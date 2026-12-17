@@ -12,23 +12,22 @@ function cubic(a: number, b: number, c: number, d: number, t: number) {
   return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
 }
 
-// Ink contours are held between poses while the center follows the scroll continuously.
-const BLOB_SHAPES = [
-  "66% 34% 48% 52% / 53% 66% 34% 47%",
-  "49% 51% 63% 37% / 38% 57% 43% 62%",
-  "58% 42% 34% 66% / 61% 49% 51% 39%",
-  "42% 58% 55% 45% / 48% 36% 64% 52%",
-  "51% 49% 67% 33% / 62% 55% 45% 38%",
-  "64% 36% 41% 59% / 40% 62% 38% 60%"
-];
-
-interface CachedGeom {
-  docTop: number;
+interface StationRect {
+  top: number;
   left: number;
   w: number;
   h: number;
-  radius: number;
-  sticky: boolean;
+  radius: string;
+}
+
+interface Flight {
+  from: StationRect;
+  to: number;
+  startedAt: number;
+  duration: number;
+  fromX: number;
+  fromY: number;
+  offscreenStart: boolean;
 }
 
 interface BurstState {
@@ -48,13 +47,15 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
   const trail = document.getElementById("bj-trail");
   const wake = document.getElementById("bj-wake");
   const wakeGlint = document.getElementById("bj-wake-glint");
+  const caustic = document.getElementById("bj-water-caustic");
+  const pencil = document.getElementById("bj-water-pencil");
   const trailDrops = Array.from(document.querySelectorAll<SVGPathElement>("#bj-trail .bj-drop"));
   const burstSplats = Array.from(document.querySelectorAll<SVGPathElement>("#bj-burst .bj-splat"));
   const burstStreaks = Array.from(document.querySelectorAll<SVGPathElement>("#bj-burst .bj-streak"));
   const originDot = document.querySelector<HTMLElement>(".site-header .wordmark-dot");
   const slots = Array.from(document.querySelectorAll<HTMLElement>("[data-morph-slot]"));
 
-  if (!rootEl || !blob || !originDot || !trail || !wake || !wakeGlint || !slots.length) return;
+  if (!rootEl || !blob || !originDot || !trail || !wake || !wakeGlint || !caustic || !pencil || !slots.length) return;
 
   const doc = document.documentElement;
   const menuToggle = document.getElementById("menu-toggle");
@@ -62,16 +63,13 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
 
   // Station 0 = header wordmark-dot, stations 1..N = page morph slots
   const stations: HTMLElement[] = [originDot, ...slots];
-  let geomCache: CachedGeom[] = [];
-  let geomDirty = true;
 
   let currentStation = 0; // -1 when mid-air
   let lastLanded = 0;
   let lastScrollY = -1;
-  let lastBoilTick = -1;
   let lastWakeTick = -1;
   let trailVisible = false;
-  let flight: { from: number; to: number; startedAt: number; localOrigin: boolean } | null = null;
+  let flight: Flight | null = null;
   let stampTimeout = 0;
 
   const burst: BurstState = {
@@ -85,49 +83,18 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     seed: 1
   };
 
-  function measureAll() {
-    const sy = window.scrollY;
-    geomCache = stations.map((el, idx) => {
-      const r = el.getBoundingClientRect();
-      const kind = el.dataset.morphSlot;
-      // Header dot, sticky service CTA, and sticky tunnel CTA read live rect; static slots use cached docTop
-      const sticky = idx === 0 || kind === "service-btn" || kind === "tunnel-btn";
-      return {
-        docTop: r.top + sy,
-        left: r.left,
-        w: Math.max(8, r.width),
-        h: Math.max(8, r.height),
-        radius: Number(el.dataset.morphRadius || (idx === 0 ? 999 : 18)),
-        sticky
-      };
-    });
-    geomDirty = false;
-  }
-
-  const onResize = () => {
-    geomDirty = true;
-    lastScrollY = -1;
-  };
+  const onResize = () => { lastScrollY = -1; };
   window.addEventListener("resize", onResize, { passive: true });
 
-  function getStationRect(idx: number, sy: number) {
-    const g = geomCache[idx];
-    if (!g || g.sticky) {
-      const r = stations[idx].getBoundingClientRect();
-      return {
-        top: r.top,
-        left: r.left,
-        w: Math.max(8, r.width),
-        h: Math.max(8, r.height),
-        radius: g ? g.radius : Number(stations[idx].dataset.morphRadius || (idx === 0 ? 999 : 18))
-      };
-    }
+  function getStationRect(index: number, readRadius = false): StationRect {
+    const element = stations[index];
+    const bounds = element.getBoundingClientRect();
     return {
-      top: g.docTop - sy,
-      left: g.left,
-      w: g.w,
-      h: g.h,
-      radius: g.radius
+      top: bounds.top,
+      left: bounds.left,
+      w: bounds.width,
+      h: bounds.height,
+      radius: readRadius ? getComputedStyle(element).borderRadius : ""
     };
   }
 
@@ -150,9 +117,9 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     }
   }
 
-  function triggerBurst(idx: number, sy: number, now: number, intensity = 1) {
-    const r = getStationRect(idx, sy);
-    if (r.w <= 0 || r.h <= 0) return;
+  function triggerBurst(idx: number, now: number, intensity = 1) {
+    const r = getStationRect(idx);
+    if (r.w <= 0 || r.h <= 0 || r.top + r.h < 0 || r.top > innerHeight) return;
     burst.active = true;
     burst.startTime = now;
     burst.lastFrame = -1;
@@ -217,7 +184,7 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     }
   }
 
-  function applyStationClasses(landedIdx: number, sy: number, now: number) {
+  function applyStationClasses(landedIdx: number, now: number) {
     if (landedIdx === currentStation) return;
 
     const prevStation = currentStation;
@@ -225,13 +192,13 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
 
     // Takeoff splash when leaving a landed slot
     if (prevStation >= 0 && landedIdx === -1) {
-      triggerBurst(prevStation, sy, now, 0.72);
+      triggerBurst(prevStation, now, 0.72);
     }
 
     // Landing splash + stop-motion stamp impact
     if (landedIdx >= 0 && landedIdx !== lastLanded) {
       const targetEl = stations[landedIdx];
-      triggerBurst(landedIdx, sy, now, landedIdx === 0 ? 0.65 : 1);
+      triggerBurst(landedIdx, now, landedIdx === 0 ? 0.65 : 1);
       lastLanded = landedIdx;
       window.clearTimeout(stampTimeout);
       for (let i = 0; i < stations.length; i++) stations[i].classList.remove("is-stamped");
@@ -273,10 +240,10 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     resetJourney();
   }
 
-  function getSlotProgress(slotIdx: number, sy: number, vh: number): number {
+  function getSlotProgress(slotIdx: number, vh: number): number {
     const slot = slots[slotIdx];
     const kind = slot.dataset.morphSlot;
-    const rect = getStationRect(slotIdx + 1, sy);
+    const rect = getStationRect(slotIdx + 1);
     if (rect.w <= 0 || rect.h <= 0) return 0;
 
     if (kind === "tunnel-btn" && tunnelRunway) {
@@ -313,10 +280,8 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     if (!doc.classList.contains("has-morph-journey")) {
       doc.classList.add("has-morph-journey");
       for (const slot of slots) slot.classList.add("is-hollow");
-      geomDirty = true;
     }
 
-    if (geomDirty) measureAll();
     renderBurst(now);
 
     const sy = window.scrollY;
@@ -326,10 +291,10 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     lastScrollY = sy;
 
     if (flight) {
-      const target = getStationRect(flight.to, sy);
+      const target = getStationRect(flight.to);
       const offscreen = target.top + target.h < 0 || target.top > vh;
-      if (now - flight.startedAt >= flightDuration || offscreen) {
-        applyStationClasses(flight.to, sy, now);
+      if (now - flight.startedAt > flight.duration + 35 || offscreen) {
+        applyStationClasses(flight.to, now);
         flight = null;
         blob.hidden = true;
         hideTrail();
@@ -341,132 +306,147 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
       let next = 0;
       for (let index = slots.length - 1; index >= 0; index--) {
         const threshold = index + 1 === currentStation ? .23 : .37;
-        if (getSlotProgress(index, sy, vh) >= threshold) {
+        if (getSlotProgress(index, vh) >= threshold) {
           next = index + 1;
           break;
         }
       }
       if (currentStation === next) return;
 
-      const source = getStationRect(currentStation, sy);
-      const target = getStationRect(next, sy);
+      const source = getStationRect(currentStation, true);
+      const target = getStationRect(next);
       const sourceX = source.left + source.w * .5;
       const sourceY = source.top + source.h * .5;
       const targetX = target.left + target.w * .5;
       const targetY = target.top + target.h * .5;
       if (target.top + target.h < 0 || target.top > vh) {
-        applyStationClasses(next, sy, now);
+        applyStationClasses(next, now);
         return;
       }
 
+      const offscreenStart = source.top + source.h < 0 || source.top > vh;
+      const fromX = offscreenStart ? clamp(mix(sourceX, targetX, .46), 24, vw - 24) : sourceX;
+      const fromY = offscreenStart ? (sourceY < targetY ? -14 : vh + 14) : sourceY;
       flight = {
-        from: currentStation,
+        from: source,
         to: next,
         startedAt: now,
-        localOrigin: sourceY < 68 || sourceY > vh - 30 ||
-          Math.hypot(sourceX - targetX, sourceY - targetY) > Math.min(vh * .42, 330)
+        duration: flightDuration + Math.min(185, Math.hypot(fromX - targetX, fromY - targetY) * .24),
+        fromX,
+        fromY,
+        offscreenStart
       };
-      applyStationClasses(-1, sy, now);
+      applyStationClasses(-1, now);
       lastWakeTick = -1;
-      lastBoilTick = -1;
     }
 
-    const {from: flightFrom, to: flightTo, startedAt, localOrigin: useLocalOrigin} = flight;
-    const p = smooth(0, flightDuration, now - startedAt);
-    const fromRaw = getStationRect(flightFrom, sy);
-    const toRaw = getStationRect(flightTo, sy);
-    const sourceX = fromRaw.left + fromRaw.w * .5;
-    const sourceY = fromRaw.top + fromRaw.h * .5;
-    const toCx = clamp(toRaw.left + toRaw.w * .5, 14, vw - 14);
-    const toCy = clamp(toRaw.top + toRaw.h * .5, 18, vh - 18);
-
-    // When sections are far apart, compose the leap near its next target.
-    const sideDir = toCx > vw * .53 ? -1 : 1;
-    const rise = Math.min(vh * .25, 215);
-    const entryOffset = Math.min(vw * .18, 150);
-    const fromCx = useLocalOrigin ? clamp(toCx + sideDir * entryOffset, 28, vw - 28) : sourceX;
-    const fromCy = useLocalOrigin ? Math.max(104, toCy - rise) : clamp(sourceY, 74, vh - 18);
-    const flank = Math.min(vw * .075, 64) * sideDir;
-    const lift = Math.min(66, Math.max(25, Math.abs(toCy - fromCy) * .23));
-
-    const arcPoint = (t: number) => {
-      const ct = clamp(t);
+    const {from, to: flightTo, startedAt, duration, fromX, fromY, offscreenStart} = flight;
+    const time = Math.min(duration, now - startedAt);
+    const held = time > duration * .84 ? time : Math.floor(time / 58) * 58;
+    const p = smooth(0, duration, held);
+    const target = getStationRect(flightTo, true);
+    const toX = target.left + target.w * .5;
+    const toY = target.top + target.h * .5;
+    const deltaX = toX - fromX;
+    const deltaY = toY - fromY;
+    const drift = Math.min(86, Math.hypot(deltaX, deltaY) * .28);
+    const side = deltaX > 18 ? -1 : 1;
+    const arcPoint = (progress: number) => {
+      const t = clamp(progress);
       return {
-        x: cubic(fromCx, clamp(fromCx + flank, 28, vw - 28), toCx + flank * .36, toCx, ct),
-        y: cubic(fromCy, Math.max(78, fromCy - lift), Math.max(78, toCy - lift * 1.15), toCy, ct)
+        x: cubic(fromX, fromX + drift * side, toX + drift * side, toX, t),
+        y: cubic(fromY, fromY + deltaY * .22, toY - deltaY * .35, toY, t)
       };
     };
 
-    const pos = arcPoint(p);
-    const ahead = arcPoint(p + .035);
-    const behind = arcPoint(p - .035);
-    const heading = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
-    const angle = heading * 180 / Math.PI;
-    const nx = -Math.sin(heading);
-    const ny = Math.cos(heading);
-    const boilTick = Math.floor(now / 83);
-    const swell = Math.sin(Math.PI * p);
-    const departure = smooth(.015, .27, p);
-    const landing = smooth(.72, .97, p);
-    const kind = stations[flightTo].dataset.morphSlot;
-    const coreW = kind === "card" || kind === "layer" ? 74 : 53;
-    const coreH = kind === "card" ? 61 : 45;
-    const width = mix(mix(useLocalOrigin ? 12 : fromRaw.w, coreW, departure), toRaw.w, landing);
-    const height = mix(mix(useLocalOrigin ? 12 : fromRaw.h, coreH, departure), toRaw.h, landing);
-    const stretch = swell * (kind === "layer" ? .32 : .24);
-
-    if (blob.hidden) blob.hidden = false;
-    // Stroke stays aligned with the path in both scroll directions and relaxes into the slot.
-    blob.style.transform = `translate3d(${fixed(pos.x)}px, ${fixed(pos.y)}px, 0) translate(-50%, -50%) rotate(${fixed(angle)}deg) scale(${(1 + stretch).toFixed(3)}, ${(1 - stretch * .54).toFixed(3)}) rotate(${fixed(-angle)}deg) scale(${(width / 100).toFixed(3)}, ${(height / 100).toFixed(3)})`;
-    if (boilTick !== lastBoilTick) {
-      lastBoilTick = boilTick;
-      const shape = BLOB_SHAPES[(flightTo + boilTick) % BLOB_SHAPES.length];
-      blob.style.borderRadius = swell > .43 ? shape : `${fixed(mix(fromRaw.radius, toRaw.radius, p))}px`;
-      blob.style.setProperty("--bj-grain-x", `${(boilTick * 11) % 64}px`);
-      blob.style.setProperty("--bj-grain-y", `${(boilTick * 19) % 64}px`);
+    const departure = offscreenStart ? 1 : smooth(.015, .22, p);
+    const landing = smooth(.78, 1, p);
+    const surfaceOpacity = Math.max(1 - departure, landing);
+    blob.hidden = surfaceOpacity < .01;
+    if (!blob.hidden) {
+      const atTarget = p >= .78;
+      const rect = atTarget ? target : from;
+      const width = atTarget ? mix(Math.min(rect.w, 65), rect.w, landing) : rect.w * mix(1, .42, departure);
+      const height = atTarget ? mix(Math.min(rect.h, 42), rect.h, landing) : rect.h * mix(1, .42, departure);
+      const center = arcPoint(p);
+      blob.style.width = `${fixed(width)}px`;
+      blob.style.height = `${fixed(height)}px`;
+      blob.style.borderRadius = rect.radius;
+      blob.style.opacity = surfaceOpacity.toFixed(3);
+      blob.style.transform = `translate3d(${fixed(center.x)}px, ${fixed(center.y)}px, 0) translate(-50%, -50%)`;
     }
 
-    // A tapered ribbon follows the actual curve, leaving separate drops after the tip.
-    const wakeAmount = smooth(.04, .22, p) * (1 - smooth(.75, .92, p));
+    const wakeAmount = smooth(0, .14, p) * (1 - smooth(.74, .97, p));
     if (wakeAmount <= .01) {
       hideTrail();
       return;
     }
     trailVisible = true;
     trail.setAttribute("opacity", wakeAmount.toFixed(3));
-    const wakeTick = Math.floor(now / 48);
+    const wakeTick = Math.floor(time / 58);
     if (wakeTick === lastWakeTick) return;
     lastWakeTick = wakeTick;
 
+    const pos = arcPoint(p);
+    const ahead = arcPoint(p + .035);
+    const behind = arcPoint(p - .035);
+    const heading = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
+    const tangentX = Math.cos(heading);
+    const tangentY = Math.sin(heading);
+    const nx = -tangentY;
+    const ny = tangentX;
+    const swell = Math.sin(p * Math.PI);
+    const wobble = Math.sin(wakeTick * 1.9 + flightTo);
+    const length = 19 + 15 * swell;
+    const width = 10 + 11 * swell;
+    const bend = wobble * 7;
     const along = (delay: number) => arcPoint(p - delay);
-    const middle = along(.065);
-    const tail = along(.138);
-    const side = Math.min(21, height * .35);
-    const bend = Math.sin(boilTick * 2.2 + flightTo) * 7 * wakeAmount;
-    const neck = side * .43;
-    const tip = side * .13;
-    const at = (point: {x: number; y: number}, offset = 0) =>
-      `${fixed(point.x + nx * offset)} ${fixed(point.y + ny * offset)}`;
+    const middle = along(.105);
+    const past = along(.235);
+    const extra = Math.max(0, 63 - Math.hypot(pos.x - past.x, pos.y - past.y)) * swell;
+    const tail = {x: past.x - tangentX * extra, y: past.y - tangentY * extra};
+    const at = (point: {x: number; y: number}, normal = 0, tangent = 0) =>
+      `${fixed(point.x + nx * normal + tangentX * tangent)} ${fixed(point.y + ny * normal + tangentY * tangent)}`;
+
+    // The belly, neck, and tail share a contour so there is no join between them.
     wake.setAttribute("d", [
-      `M${at(pos, side)}`,
-      `Q${at(middle, neck + bend)} ${at(tail, tip)}`,
-      `Q${at(along(.154), bend * .2)} ${at(tail, -tip)}`,
-      `Q${at(middle, -neck + bend)} ${at(pos, -side)}Z`
+      `M${at(pos, width * .08, length)}`,
+      `C${at(pos, width * .66, length * .99)} ${at(pos, width * (1.24 + wobble * .12), length * .46)} ${at(pos, width, -length * .12)}`,
+      `C${at(pos, width * .64, -length * .72)} ${at(middle, width * .2 + bend)} ${at(tail, 2 + bend * .35)}`,
+      `Q${at(tail, bend * .32, -5)} ${at(tail, -1 + bend * .35)}`,
+      `C${at(middle, -width * .19 + bend)} ${at(pos, -width * .69, -length * .65)} ${at(pos, -width * 1.04, -length * .12)}`,
+      `C${at(pos, -width * (1.14 - wobble * .09), length * .43)} ${at(pos, -width * .74, length * .92)} ${at(pos, width * .08, length)}Z`
     ].join(" "));
-    wakeGlint.setAttribute("d", `M${at(along(.021), side * .36)} Q${at(middle, bend + neck * .48)} ${at(along(.119), tip)}`);
+    wakeGlint.setAttribute("d", [
+      `M${at(pos, width * .67, length * .11)}`,
+      `Q${at(pos, width * .39, -length * .62)} ${at(middle, width * .08 + bend * .6)}`,
+      `Q${at(along(.176), bend * .45)} ${at(tail, bend * .3, 6)}`
+    ].join(" "));
+    caustic.setAttribute("d", [
+      `M${at(pos, -width * .68, -length * .03)}`,
+      `C${at(pos, -width * .85, length * .32)} ${at(pos, -width * .51, length * .74)} ${at(pos, -width * .13, length * .83)}`
+    ].join(" "));
+    pencil.setAttribute("d", [
+      `M${at(pos, -width * .88, length * .33)}`,
+      `Q${at(pos, -width * 1.08, -length * .16)} ${at(middle, -width * .18 + bend)}`,
+      `Q${at(along(.19), bend * .28)} ${at(tail, bend * .34, 4)}`,
+      `M${at(pos, width * .76, length * .4)} q${fixed(nx * 4)} ${fixed(ny * 4)} ${fixed(-tangentX * 11)} ${fixed(-tangentY * 11)}`
+    ].join(" "));
 
     trailDrops.forEach((drop, index) => {
-      const lag = .157 + index * .025;
+      const lag = .256 + index * .025;
       const t = p - lag;
       if (t <= 0 || t >= 1) {
         drop.style.opacity = "0";
         return;
       }
-      const point = arcPoint(t);
-      const eddy = (index % 2 ? -1 : 1) * (4 + index * 1.8 + bend * .4) * swell;
-      const scale = (.82 - index * .085) * (.64 + swell * .31);
-      drop.setAttribute("transform", `translate(${at(point, eddy)}) rotate(${fixed(angle + eddy)}) scale(${scale.toFixed(2)})`);
-      drop.style.opacity = (1 - index * .105).toFixed(2);
+      const offset = 10 + index * 4.4;
+      const sample = arcPoint(t);
+      const point = {x: sample.x - tangentX * (extra + offset), y: sample.y - tangentY * (extra + offset)};
+      const eddy = (index % 2 ? -1 : 1) * (4 + index * 2 + bend * .4) * swell;
+      const scale = (.68 - index * .071) * (.58 + swell * .35);
+      drop.setAttribute("transform", `translate(${at(point, eddy)}) rotate(${fixed(heading * 180 / Math.PI + eddy)}) scale(${scale.toFixed(2)})`);
+      drop.style.opacity = (1 - index * .11).toFixed(2);
     });
   }
 
