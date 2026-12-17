@@ -59,6 +59,7 @@ export function initUI(scrollToTop: () => void): UIController {
   const spCta = document.getElementById("sp-cta") as HTMLButtonElement | null;
   const spCtaLabel = document.getElementById("sp-cta-label");
   const previewStage = document.getElementById("service-preview-stage");
+  const spDots = [...document.querySelectorAll<HTMLButtonElement>("[data-sp-dot]")];
   const finePointer = window.matchMedia("(pointer: fine)").matches;
   let activeServiceIdx = 0;
 
@@ -76,6 +77,10 @@ export function initUI(scrollToTop: () => void): UIController {
     serviceScenes.forEach((scene, i) => {
       scene.classList.toggle("is-active", i === idx);
     });
+    spDots.forEach((dot, i) => {
+      dot.classList.toggle("is-active", i === idx);
+    });
+    if (previewStage) previewStage.dataset.activeScene = String(idx);
 
     if (spNumTitle) spNumTitle.textContent = `${svc.num} · ${svc.title}`;
     if (spTimeline) spTimeline.textContent = svc.timeline;
@@ -83,6 +88,10 @@ export function initUI(scrollToTop: () => void): UIController {
     if (spCta) spCta.dataset.preset = svc.title;
     if (spCtaLabel) spCtaLabel.textContent = `Diskusikan ${svc.title} ↗`;
   };
+
+  spDots.forEach((dot, idx) => {
+    dot.addEventListener("click", () => activateService(idx, true), { signal });
+  });
 
   serviceItems.forEach((item, idx) => {
     const trigger = item.querySelector<HTMLButtonElement>(".service-trigger");

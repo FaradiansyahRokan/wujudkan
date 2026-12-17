@@ -84,8 +84,34 @@ export function bootStudio(): () => void {
   if (cursorEl && cursorPill && !reduced.matches && window.matchMedia("(pointer: fine)").matches) {
     document.documentElement.classList.add("has-custom-cursor");
 
+    const DARK_SURFACE_SELECTOR = [
+      "[data-dark-section]",
+      ".hero-trust-stage",
+      ".morph-frame",
+      ".glance-card--dark",
+      ".collab-card--dark",
+      ".mock-window--dark",
+      ".menu-card--accent",
+      ".tunnel-frame",
+      ".site-footer--monument",
+      ".preloader",
+      ".pill:not(.pill--light):not(.pill--lime)"
+    ].join(", ");
+
+    const LIGHT_OVERRIDE_SELECTOR = [
+      ".pill--lime",
+      ".step-pill.is-active",
+      ".service-row.is-open .service-arrow",
+      ".audio-btn.is-playing",
+      "dialog"
+    ].join(", ");
+
     const syncCursorState = (el: EventTarget | null) => {
       const node = el instanceof Element ? el : null;
+      const onLightOverride = Boolean(node?.closest(LIGHT_OVERRIDE_SELECTOR));
+      const onDarkSurface = !onLightOverride && Boolean(node?.closest(DARK_SURFACE_SELECTOR));
+      cursorEl.classList.toggle("is-on-dark", onDarkSurface);
+
       const labelTarget = node?.closest<HTMLElement>("[data-cursor]");
       if (labelTarget) {
         cursorEl.classList.add("is-label");

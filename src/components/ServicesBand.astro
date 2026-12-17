@@ -70,10 +70,27 @@ const first = SERVICES[0];
     </div>
 
     <div class="service-preview-col">
-      <div class="service-preview-stage" id="service-preview-stage">
+      <div class="service-preview-stage" id="service-preview-stage" data-active-scene="0">
+        <div class="sp-glow" aria-hidden="true"></div>
         <div class="sp-top">
-          <span id="sp-num-title">{first.num} · {first.title}</span>
+          <div class="sp-top-left">
+            <span class="sp-live-dot" aria-hidden="true"></span>
+            <span id="sp-num-title">{first.num} · {first.title}</span>
+          </div>
           <span class="sp-timeline" id="sp-timeline">{first.timeline}</span>
+        </div>
+
+        <div class="sp-dots" role="tablist" aria-label="Pilih pratinjau layanan">
+          {SERVICES.map((svc, idx) => (
+            <button
+              type="button"
+              class:list={["sp-dot-btn", { "is-active": idx === 0 }]}
+              data-sp-dot={idx}
+              aria-label={`Pratinjau ${svc.title}`}
+            >
+              {svc.num}
+            </button>
+          ))}
         </div>
 
         <div class="sp-viewport" aria-hidden="true">
@@ -93,6 +110,8 @@ const first = SERVICES[0];
                 <span>Konversi Kunjungan</span>
                 <svg viewBox="0 0 220 56" fill="none">
                   <path
+                    class="bp-draw-path"
+                    pathLength="1"
                     d="M4 46 C42 44, 62 34, 96 36 C130 38, 156 16, 214 10"
                     stroke="#d4f86b"
                     stroke-width="2.5"
@@ -162,6 +181,8 @@ const first = SERVICES[0];
               <svg class="bp-saas-chart" viewBox="0 0 240 96" fill="none">
                 <path d="M0 24H240M0 54H240M0 84H240" stroke="rgba(239,241,236,0.1)" stroke-dasharray="3 4" />
                 <path
+                  class="bp-draw-path"
+                  pathLength="1"
                   d="M6 80 C44 74, 62 56, 98 58 C134 60, 162 28, 232 14"
                   stroke="#d4f86b"
                   stroke-width="2.8"
