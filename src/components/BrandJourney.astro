@@ -1,47 +1,35 @@
 ---
-// Stop-motion scroll-driven ink traveler & radial splash overlay
+// Lightweight GPU-friendly stop-motion ink traveler & radial splash overlay
+// Uses pre-shaped organic hand-inked SVG paths (zero heavy feTurbulence filter)
 ---
 
 <div class="brand-journey" id="brand-journey" aria-hidden="true">
   <div class="bj-blob" id="bj-blob" hidden></div>
   <svg class="bj-svg" id="bj-svg" focusable="false">
-    <defs>
-      <filter id="bj-ink-filter" x="-30%" y="-30%" width="160%" height="160%">
-        <feTurbulence
-          id="bj-turbulence"
-          type="fractalNoise"
-          baseFrequency="0.055"
-          numOctaves="2"
-          seed="3"
-          result="noise"
-        />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-    <g id="bj-trail" filter="url(#bj-ink-filter)">
-      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
+    <g id="bj-trail">
+      <path class="bj-drop" d="M-9,-2 C-8,-9 2,-10 8,-4 C12,1 9,9 1,9 C-6,9 -11,4 -9,-2 Z" />
+      <path class="bj-drop" d="M-8,-1 C-7,-8 3,-9 8,-3 C11,2 7,8 0,8 C-6,8 -10,4 -8,-1 Z" />
+      <path class="bj-drop" d="M-7,-2 C-5,-8 4,-8 7,-2 C10,3 5,8 -1,7 C-6,7 -9,3 -7,-2 Z" />
+      <path class="bj-drop" d="M-6,-1 C-5,-7 3,-7 6,-1 C9,3 5,7 -1,6 C-5,6 -8,3 -6,-1 Z" />
+      <path class="bj-drop" d="M-6,-2 C-4,-6 3,-7 6,-2 C8,2 4,6 -1,6 C-5,5 -7,2 -6,-2 Z" />
+      <path class="bj-drop" d="M-5,-1 C-3,-5 3,-6 5,-1 C7,2 4,5 -1,5 C-4,5 -6,2 -5,-1 Z" />
+      <path class="bj-drop" d="M-4,-1 C-3,-4 2,-5 4,-1 C6,2 3,4 -1,4 C-4,4 -5,2 -4,-1 Z" />
     </g>
-    <g id="bj-burst" filter="url(#bj-ink-filter)">
+    <g id="bj-burst">
       <path class="bj-streak" d="" />
       <path class="bj-streak" d="" />
       <path class="bj-streak" d="" />
       <path class="bj-streak" d="" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
-      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <path class="bj-splat" d="M-8,-2 C-7,-8 3,-9 7,-3 C10,2 6,8 0,7 C-6,7 -9,3 -8,-2 Z" />
+      <path class="bj-splat" d="M-7,-1 C-6,-7 2,-8 7,-2 C9,2 6,7 0,7 C-5,7 -8,3 -7,-1 Z" />
+      <path class="bj-splat" d="M-8,-3 C-5,-8 4,-8 7,-2 C9,3 5,8 -1,7 C-6,6 -10,2 -8,-3 Z" />
+      <path class="bj-splat" d="M-6,-2 C-4,-7 3,-7 6,-2 C8,2 4,7 -1,6 C-5,6 -8,2 -6,-2 Z" />
+      <path class="bj-splat" d="M-7,-2 C-6,-7 2,-8 6,-3 C9,1 5,7 -1,7 C-5,6 -9,2 -7,-2 Z" />
+      <path class="bj-splat" d="M-6,-1 C-4,-6 3,-6 6,-1 C8,3 4,6 -1,6 C-5,5 -7,2 -6,-1 Z" />
+      <path class="bj-splat" d="M-7,-2 C-5,-7 3,-7 6,-2 C9,2 5,7 0,6 C-5,6 -8,2 -7,-2 Z" />
+      <path class="bj-splat" d="M-5,-1 C-4,-5 2,-6 5,-1 C7,2 4,5 -1,5 C-4,5 -6,2 -5,-1 Z" />
+      <path class="bj-splat" d="M-6,-2 C-4,-6 2,-7 5,-2 C8,2 4,6 -1,5 C-4,5 -7,2 -6,-2 Z" />
+      <path class="bj-splat" d="M-5,-1 C-3,-5 2,-5 5,-1 C6,2 3,5 -1,5 C-4,4 -6,2 -5,-1 Z" />
     </g>
   </svg>
 </div>

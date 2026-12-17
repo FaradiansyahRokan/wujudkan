@@ -2295,6 +2295,7 @@ dialog input[type="text"] {
   z-index: 120;
   pointer-events: none;
   overflow: visible;
+  contain: layout style;
 }
 .bj-svg {
   position: fixed;
@@ -2304,21 +2305,30 @@ dialog input[type="text"] {
   overflow: visible;
   pointer-events: none;
 }
+.bj-drop,
+.bj-splat {
+  fill: var(--lime);
+  opacity: 0;
+}
 .bj-streak {
   fill: none;
+  stroke: var(--lime);
   stroke-linecap: round;
+  opacity: 0;
 }
 .bj-blob {
   position: fixed;
   top: 0;
   left: 0;
+  width: 100px;
+  height: 100px;
   pointer-events: none;
   background-color: var(--lime);
   background-image: var(--brand-grain), radial-gradient(ellipse at 32% 18%, rgba(255, 255, 255, 0.45), transparent 64%);
   background-size: 64px 64px, 100% 100%;
   background-blend-mode: soft-light, soft-light;
-  box-shadow: 0 12px 28px rgba(15, 22, 19, 0.18);
-  will-change: transform, width, height;
+  box-shadow: 0 10px 24px rgba(15, 22, 19, 0.16);
+  will-change: transform;
 }
 
 /* Header wordmark dot turns into a hollow ring when it jumps out */
@@ -2385,7 +2395,6 @@ html.has-morph-journey .morph-slot--card.is-hollow {
 }
 html.has-morph-journey .morph-slot--card.is-hollow .morph-slot-inner {
   opacity: 0.24;
-  filter: grayscale(1);
 }
 html.has-morph-journey .morph-slot--card.is-filled {
   background-color: var(--lime) !important;
