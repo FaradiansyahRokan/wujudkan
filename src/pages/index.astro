@@ -5,10 +5,8 @@ import ProcessMorph from "../components/ProcessMorph.astro";
 import StudioGlance from "../components/StudioGlance.astro";
 import FeaturedWork from "../components/FeaturedWork.astro";
 import ServicesBand from "../components/ServicesBand.astro";
-import NextCurtain from "../components/NextCurtain.astro";
-import { PROJECTS } from "../data/studio";
-
-const firstCase = PROJECTS[0];
+import CollaborationSection from "../components/CollaborationSection.astro";
+import TunnelClimax from "../components/TunnelClimax.astro";
 ---
 
 <BaseLayout>
@@ -17,10 +15,6 @@ const firstCase = PROJECTS[0];
   <StudioGlance />
   <FeaturedWork />
   <ServicesBand />
-  <NextCurtain
-    eyebrow="BERIKUTNYA"
-    title={firstCase.title}
-    href={`/karya/${firstCase.slug}`}
-    meta=""
-  />
+  <CollaborationSection />
+  <TunnelClimax />
 </BaseLayout>

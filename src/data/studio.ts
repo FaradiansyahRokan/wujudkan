@@ -35,6 +35,9 @@ export interface ServiceItem {
   num: string;
   title: string;
   desc: string;
+  timeline: string;
+  impact: string;
+  scene: "company" | "catalog" | "ops" | "saas" | "custom" | "redesign";
   deliverables: string[];
 }
 
@@ -63,6 +66,8 @@ export interface EngagementModel {
   badge: string;
   title: string;
   subtitle: string;
+  anchor: string;
+  theme: "light" | "dark";
   points: string[];
   preset: string;
 }
@@ -295,36 +300,54 @@ export const SERVICES: ServiceItem[] = [
     num: "01",
     title: "Website perusahaan",
     desc: "Bangun kredibilitas di mata klien dan investor lewat website yang tajam, cepat, dan jelas alur kontaknya.",
+    timeline: "2–4 Minggu",
+    impact: "+64% Kredibilitas Klien",
+    scene: "company",
     deliverables: ["Arsitektur Pesan", "Desain Editorial", "Optimasi SEO & Kecepatan", "CMS Mudah Diubah"]
   },
   {
     num: "02",
     title: "Website katalog",
     desc: "Permudah pelanggan mencari, membandingkan, dan menanyakan produk tanpa tersesat di katalog PDF.",
+    timeline: "3–5 Minggu",
+    impact: "0.3 dtk Filter Instan",
+    scene: "catalog",
     deliverables: ["Filter & Pencarian Instan", "Halaman Detail Produk", "Integrasi WhatsApp / Inquiry", "Manajemen Katalog"]
   },
   {
     num: "03",
     title: "Aplikasi internal",
     desc: "Gantikan spreadsheet dan rekap manual dengan sistem operasional khusus untuk inventori, pesanan, dan timmu.",
+    timeline: "4–8 Minggu",
+    impact: "-62% Rekap Manual",
+    scene: "ops",
     deliverables: ["Dashboard Operasional", "Hak Akses Multi-Tim", "Pelacakan Status Real-Time", "Ekspor Laporan"]
   },
   {
     num: "04",
     title: "Pengembangan SaaS",
     desc: "Wujudkan ide produk berlangganan dari MVP hingga siap skala—lengkap dengan onboarding, billing, dan dashboard.",
+    timeline: "6–10 Minggu",
+    impact: "Siap Skala & Billing",
+    scene: "saas",
     deliverables: ["Arsitektur Multi-User", "Onboarding & Auth", "Integrasi Pembayaran", "Analitik Pelanggan"]
   },
   {
     num: "05",
     title: "SaaS kustom",
     desc: "Rancang modul dan aturan bisnis khusus yang tidak bisa dipenuhi software jadi atau template kaku.",
+    timeline: "Fleksibel / Modul",
+    impact: "100% Sesuai Alur Unik",
+    scene: "custom",
     deliverables: ["Pemetaan Aturan Bisnis", "Modul Kustom", "Integrasi API Pihak Ketiga", "Dokumentasi Teknis"]
   },
   {
     num: "06",
     title: "Upgrade & redesign",
     desc: "Perbarui website atau aplikasi lama yang terasa lambat dan ketinggalan zaman agar kembali meyakinkan.",
+    timeline: "2–5 Minggu",
+    impact: "95+ Skor Performa",
+    scene: "redesign",
     deliverables: ["Audit UX & Performa", "Perombakan Antarmuka", "Migrasi Tanpa Downtime", "Skor Kecepatan 95+"]
   }
 ];
@@ -352,6 +375,8 @@ export const ENGAGEMENT_MODELS: EngagementModel[] = [
     badge: "MODEL 01",
     title: "Proyek Terarah",
     subtitle: "Ruang lingkup, jadwal, dan biaya tetap sejak awal.",
+    anchor: "2–6 Minggu",
+    theme: "light",
     points: [
       "Cocok untuk website perusahaan, katalog, redesign, atau MVP awal",
       "Milestone mingguan dengan link preview langsung",
@@ -363,6 +388,8 @@ export const ENGAGEMENT_MODELS: EngagementModel[] = [
     badge: "MODEL 02",
     title: "Partner Produk",
     subtitle: "Tim desain & engineering berkelanjutan untuk produk yang terus tumbuh.",
+    anchor: "Sprint Bulanan",
+    theme: "dark",
     points: [
       "Cocok untuk aplikasi internal kompleks dan pengembangan SaaS",
       "Prioritas fitur fleksibel setiap siklus sprint",

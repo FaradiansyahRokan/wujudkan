@@ -1,4 +1,4 @@
-import { STUDIO_CONTACT } from "../data/studio";
+import { SERVICES, STUDIO_CONTACT } from "../data/studio";
 import { studioAudio } from "./audio";
 
 export interface UIController {
@@ -50,27 +50,69 @@ export function initUI(scrollToTop: () => void): UIController {
       el.addEventListener("pointerenter", () => studioAudio.playTick(540), { signal });
     });
 
-  // Expandable Capabilities Accordion (Clay-style)
+  // Expandable Capabilities + Sticky Blueprint Preview (hover & click)
   const serviceItems = [...document.querySelectorAll<HTMLElement>("[data-service-item]")];
-  serviceItems.forEach(item => {
+  const serviceScenes = [...document.querySelectorAll<HTMLElement>("[data-service-scene]")];
+  const spNumTitle = document.getElementById("sp-num-title");
+  const spTimeline = document.getElementById("sp-timeline");
+  const spImpact = document.getElementById("sp-impact");
+  const spCta = document.getElementById("sp-cta") as HTMLButtonElement | null;
+  const spCtaLabel = document.getElementById("sp-cta-label");
+  const previewStage = document.getElementById("service-preview-stage");
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+  let activeServiceIdx = 0;
+
+  const activateService = (idx: number, playSound = false) => {
+    const svc = SERVICES[idx];
+    if (!svc) return;
+    if (playSound && idx !== activeServiceIdx) studioAudio.playTick(460);
+    activeServiceIdx = idx;
+
+    serviceItems.forEach((el, i) => {
+      const open = i === idx;
+      el.classList.toggle("is-open", open);
+      el.querySelector(".service-trigger")?.setAttribute("aria-expanded", String(open));
+    });
+    serviceScenes.forEach((scene, i) => {
+      scene.classList.toggle("is-active", i === idx);
+    });
+
+    if (spNumTitle) spNumTitle.textContent = `${svc.num} · ${svc.title}`;
+    if (spTimeline) spTimeline.textContent = svc.timeline;
+    if (spImpact) spImpact.textContent = svc.impact;
+    if (spCta) spCta.dataset.preset = svc.title;
+    if (spCtaLabel) spCtaLabel.textContent = `Diskusikan ${svc.title} ↗`;
+  };
+
+  serviceItems.forEach((item, idx) => {
     const trigger = item.querySelector<HTMLButtonElement>(".service-trigger");
-    trigger?.addEventListener(
-      "click",
-      () => {
-        studioAudio.playTick(460);
-        const willOpen = !item.classList.contains("is-open");
-        serviceItems.forEach(other => {
-          other.classList.remove("is-open");
-          other.querySelector(".service-trigger")?.setAttribute("aria-expanded", "false");
-        });
-        if (willOpen) {
-          item.classList.add("is-open");
-          trigger.setAttribute("aria-expanded", "true");
-        }
+    trigger?.addEventListener("click", () => activateService(idx, true), { signal });
+    if (finePointer) {
+      item.addEventListener("pointerenter", () => activateService(idx, false), { signal });
+    }
+  });
+
+  if (previewStage && finePointer) {
+    previewStage.addEventListener(
+      "pointermove",
+      e => {
+        const r = previewStage.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        previewStage.style.setProperty("--sp-rx", `${(-py * 5).toFixed(2)}deg`);
+        previewStage.style.setProperty("--sp-ry", `${(px * 6).toFixed(2)}deg`);
       },
       { signal }
     );
-  });
+    previewStage.addEventListener(
+      "pointerleave",
+      () => {
+        previewStage.style.setProperty("--sp-rx", "0deg");
+        previewStage.style.setProperty("--sp-ry", "0deg");
+      },
+      { signal }
+    );
+  }
 
   // Expandable Buyer-Objection FAQ Accordion
   const faqItems = [...document.querySelectorAll<HTMLElement>("[data-faq-item]")];

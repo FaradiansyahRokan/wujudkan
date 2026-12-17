@@ -1,13 +1,12 @@
 ---
+import { PROJECTS } from "../data/studio";
 ---
 
 <footer class="site-footer site-footer--monument" id="diskusi" data-dark-section>
   <div class="footer-top">
     <div class="footer-lead">
       <h2 class="footer-thesis">Kerjakan sekali.<br />Kerjakan dengan benar.</h2>
-      <button type="button" class="pill pill--lime" data-open-brief>
-        <span class="pill-dot" aria-hidden="true"></span>Mulai Diskusi Awal ↗
-      </button>
+      <p class="footer-subline">Studio desain &amp; produk digital — Jakarta, ID.</p>
     </div>
 
     <div class="footer-cols">
@@ -17,7 +16,16 @@
           <li><a href="/#proses">Proses</a></li>
           <li><a href="/#karya">Karya</a></li>
           <li><a href="/#layanan">Layanan</a></li>
+          <li><a href="/#kolaborasi">Kolaborasi</a></li>
           <li><a href="/#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Studi Kasus</h4>
+        <ul>
+          {PROJECTS.map(project => (
+            <li><a href={`/karya/${project.slug}`}>{project.title}</a></li>
+          ))}
         </ul>
       </div>
       <div class="footer-col">
@@ -25,7 +33,6 @@
         <ul>
           <li><a href="mailto:halo@wujudkan.id">halo@wujudkan.id</a></li>
           <li><a href="#diskusi" data-open-brief>Kirim Brief ↗</a></li>
-          <li><span>Jakarta, Indonesia</span></li>
           <li><time data-jkt-time>--:-- WIB</time></li>
         </ul>
       </div>

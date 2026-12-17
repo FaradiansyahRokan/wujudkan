@@ -128,29 +128,32 @@ export function bootStudio(): () => void {
     document.addEventListener("pointerleave", () => cursorEl.classList.remove("is-visible"), { signal });
   }
 
-  // 3. Interactive 3D tilt & specular sheen on project cards
+  // 3. Interactive 3D tilt & specular sheen on project and collaboration cards
   if (!reduced.matches && window.matchMedia("(pointer: fine)").matches) {
     document.querySelectorAll<HTMLElement>("[data-tilt-card]").forEach(card => {
-      const media = card.querySelector<HTMLElement>(".project-media");
-      if (!media) return;
+      const target = card.querySelector<HTMLElement>(".project-media") || card;
       card.addEventListener(
         "pointermove",
         e => {
-          const r = media.getBoundingClientRect();
+          const r = target.getBoundingClientRect();
           const px = clamp((e.clientX - r.left) / r.width);
           const py = clamp((e.clientY - r.top) / r.height);
-          media.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
-          media.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
-          media.style.setProperty("--rx", `${((0.5 - py) * 6).toFixed(2)}deg`);
-          media.style.setProperty("--ry", `${((px - 0.5) * 7).toFixed(2)}deg`);
+          target.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+          target.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+          if (target !== card) {
+            target.style.setProperty("--rx", `${((0.5 - py) * 6).toFixed(2)}deg`);
+            target.style.setProperty("--ry", `${((px - 0.5) * 7).toFixed(2)}deg`);
+          }
         },
         { signal }
       );
       card.addEventListener(
         "pointerleave",
         () => {
-          media.style.setProperty("--rx", "0deg");
-          media.style.setProperty("--ry", "0deg");
+          if (target !== card) {
+            target.style.setProperty("--rx", "0deg");
+            target.style.setProperty("--ry", "0deg");
+          }
         },
         { signal }
       );
@@ -504,9 +507,10 @@ export function bootStudio(): () => void {
     setStory(storyIdx);
   }
 
-  // 6. WebGL 3D Scroll-Driven Tunnel Climax
+  // 6. WebGL 3D Scroll-Driven Expanding Portal Climax
   const tunnelSection = document.getElementById("tunnel");
   const tunnelRunway = document.getElementById("tunnel-runway");
+  const tunnelFrame = document.getElementById("tunnel-frame");
   const tunnelCanvas = document.getElementById("tunnel-canvas") as HTMLCanvasElement | null;
   const tunnelHeading = document.getElementById("tunnel-heading");
   const tunnelGL = tunnelCanvas ? initShaderCanvas(tunnelCanvas, TUNNEL_FS) : null;
@@ -531,7 +535,16 @@ export function bootStudio(): () => void {
     const rect = tunnelRunway.getBoundingClientRect();
     const travel = Math.max(1, tunnelRunway.offsetHeight - window.innerHeight);
     const raw = clamp(-rect.top / travel);
+    const prevTunnel = smoothTunnel;
     smoothTunnel = lerp(smoothTunnel, raw, 0.12);
+    if (Math.abs(smoothTunnel - prevTunnel) > 0.002) themeDirty = true;
+
+    if (tunnelFrame) {
+      const open = reduced.matches ? 1 : easeOutCubic(smoothstep(0.02, 0.36, smoothTunnel));
+      tunnelFrame.style.setProperty("--t-inset-y", `${((1 - open) * 6.5).toFixed(2)}%`);
+      tunnelFrame.style.setProperty("--t-inset-x", `${((1 - open) * 4.2).toFixed(2)}%`);
+      tunnelFrame.style.setProperty("--t-radius", `${((1 - open) * 32).toFixed(1)}px`);
+    }
 
     if (tunnelSizeDirty) {
       tunnelSize = syncCanvasSize(tunnelCanvas, tunnelCanvas.parentElement || tunnelSection, 1.25);
@@ -546,7 +559,7 @@ export function bootStudio(): () => void {
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     if (tunnelHeading && !reduced.matches) {
-      const scale = lerp(0.88, 1.06, smoothTunnel);
+      const scale = lerp(0.88, 1.04, smoothTunnel);
       tunnelHeading.style.transform = `scale(${scale.toFixed(3)})`;
     }
   }
@@ -596,6 +609,7 @@ export function bootStudio(): () => void {
   const darkSections: Element[] = [...document.querySelectorAll("[data-dark-section]")];
   if (morphFrame) darkSections.push(morphFrame);
   if (heroStage) darkSections.push(heroStage);
+
   const workSection = document.getElementById("karya");
   let workVisible = false;
   if (workSection) {
@@ -606,6 +620,19 @@ export function bootStudio(): () => void {
       { rootMargin: "200px" }
     );
     obs.observe(workSection);
+    observers.push(obs);
+  }
+
+  const collabSection = document.getElementById("kolaborasi");
+  let collabVisible = false;
+  if (collabSection) {
+    const obs = new IntersectionObserver(
+      entries => {
+        collabVisible = entries[0]?.isIntersecting ?? false;
+      },
+      { rootMargin: "200px" }
+    );
+    obs.observe(collabSection);
     observers.push(obs);
   }
 
@@ -638,10 +665,23 @@ export function bootStudio(): () => void {
       workSection.style.setProperty("--work-ribbon-draw", wDraw.toFixed(3));
     }
 
-    const inDark = darkSections.some(sec => {
+    if (collabSection && collabVisible) {
+      const cr = collabSection.getBoundingClientRect();
+      const cDraw = clamp((window.innerHeight * 0.95 - cr.top) / (cr.height * 0.78));
+      collabSection.style.setProperty("--collab-ribbon-draw", cDraw.toFixed(3));
+    }
+
+    let inDark = darkSections.some(sec => {
       const r = sec.getBoundingClientRect();
       return r.top <= 58 && r.bottom >= 18 && r.width > window.innerWidth * 0.6;
     });
+    if (!inDark && tunnelFrame) {
+      const tr = tunnelFrame.getBoundingClientRect();
+      const open = reduced.matches ? 1 : easeOutCubic(smoothstep(0.02, 0.36, smoothTunnel));
+      const visualTop = tr.top + (1 - open) * 0.065 * tr.height;
+      const visualBottom = tr.bottom - (1 - open) * 0.065 * tr.height;
+      if (visualTop <= 44 && visualBottom >= 18) inDark = true;
+    }
     document.documentElement.classList.toggle("is-dark", inDark);
   }
 

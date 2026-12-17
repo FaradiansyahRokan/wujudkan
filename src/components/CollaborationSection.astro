@@ -1,0 +1,130 @@
+---
+import { ENGAGEMENT_MODELS, FAQ_ITEMS, PILLARS } from "../data/studio";
+---
+
+<section class="collab-section" id="kolaborasi" aria-labelledby="collab-heading">
+  <svg class="collab-ribbon-bg" viewBox="0 0 1440 820" fill="none" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="collab-ribbon-1" x1="0" y1="0" x2="1440" y2="780" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#245c46" stop-opacity="0.14" />
+        <stop offset="52%" stop-color="#96be2f" stop-opacity="0.34" />
+        <stop offset="100%" stop-color="#245c46" stop-opacity="0.12" />
+      </linearGradient>
+      <linearGradient id="collab-ribbon-2" x1="1440" y1="80" x2="0" y2="760" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#d4f86b" stop-opacity="0.42" />
+        <stop offset="100%" stop-color="#2d8c6a" stop-opacity="0.14" />
+      </linearGradient>
+    </defs>
+    <path
+      class="collab-ribbon-path"
+      pathLength="1"
+      d="M-80 120 C 260 220, 420 50, 780 260 C 1100 445, 1260 240, 1520 420"
+      stroke="url(#collab-ribbon-1)"
+      stroke-width="52"
+      stroke-linecap="round"
+    />
+    <path
+      class="collab-ribbon-path collab-ribbon-path--sub"
+      pathLength="1"
+      d="M1510 560 C 1160 440, 920 680, 560 510 C 240 360, 80 580, -80 690"
+      stroke="url(#collab-ribbon-2)"
+      stroke-width="20"
+      stroke-linecap="round"
+    />
+  </svg>
+
+  <div class="crosshair-bar section-hud" aria-hidden="true">
+    <span class="plus">+</span>
+    <span class="bar-label"></span>
+    <span class="plus">+</span>
+    <span class="bar-label"></span>
+    <span class="plus">+</span>
+  </div>
+
+  <div class="collab-head" data-reveal>
+    <h2 class="display-h2" id="collab-heading">
+      <span class="mask-line"><span>Kolaborasi yang jelas</span></span>
+      <span class="mask-line"><span>sejak hari pertama.</span></span>
+    </h2>
+    <p>
+      Pilih ritme kerja yang paling pas dengan tahap bisnismu—dengan standar pengerjaan dan
+      kepemilikan yang transparan.
+    </p>
+  </div>
+
+  <div class="collab-grid">
+    {ENGAGEMENT_MODELS.map(model => (
+      <article
+        class:list={["collab-card", `collab-card--${model.theme}`]}
+        data-tilt-card
+      >
+        <div class="collab-sheen" aria-hidden="true"></div>
+        <div class="collab-card-top">
+          <span class="collab-badge">{model.badge}</span>
+          <span class="collab-anchor">{model.anchor}</span>
+        </div>
+        <h3>{model.title}</h3>
+        <p class="collab-sub">{model.subtitle}</p>
+        <ul class="collab-points">
+          {model.points.map(point => <li>{point}</li>)}
+        </ul>
+        <button
+          type="button"
+          class:list={["pill", { "pill--lime": model.theme === "dark" }]}
+          data-open-brief
+          data-preset={model.preset}
+        >
+          <span class="pill-dot" aria-hidden="true"></span>Pilih {model.title} ↗
+        </button>
+      </article>
+    ))}
+  </div>
+
+  <div class="guarantee-wrap" data-reveal>
+    <div class="anim-rule" aria-hidden="true"></div>
+    <div class="guarantee-strip">
+      {PILLARS.map(pillar => (
+        <div class="guarantee-col">
+          <span class="guarantee-num">{pillar.kicker}</span>
+          <h3>{pillar.title}</h3>
+          <p>{pillar.desc}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div class="faq-swiss" id="faq">
+    <div class="anim-rule" data-reveal aria-hidden="true"></div>
+    <div class="faq-swiss-layout">
+      <div class="faq-swiss-intro" data-reveal>
+        <h2 class="faq-swiss-heading" id="faq-heading">
+          <span class="mask-line"><span>Sebelum</span></span>
+          <span class="mask-line"><span>kita mulai.</span></span>
+        </h2>
+        <p>Masih ada hal lain yang ingin dipastikan sebelum memulai proyek?</p>
+        <a href="mailto:halo@wujudkan.id" class="faq-mail-light">halo@wujudkan.id ↗</a>
+      </div>
+
+      <div class="faq-swiss-list">
+        {FAQ_ITEMS.map((item, idx) => (
+          <article class:list={["faq-card", { "is-open": idx === 0 }]} data-faq-item>
+            <button
+              type="button"
+              class="faq-trigger"
+              aria-expanded={idx === 0 ? "true" : "false"}
+            >
+              <span class="faq-num">0{idx + 1}</span>
+              <span class="faq-q">{item.question}</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <p>{item.answer}</p>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
