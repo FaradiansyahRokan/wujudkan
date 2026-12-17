@@ -339,10 +339,27 @@ export function bootStudio(): () => void {
     const endW = stickyRect.width;
     const endH = Math.max(360, stickyRect.height - topMargin - bottomMargin);
 
-    morphFrame.style.transform = `translate3d(${lerp(startX, 0, expand).toFixed(2)}px, ${lerp(startY, topMargin, expand).toFixed(2)}px, 0)`;
+    // 3D Peel & Weightless Floating choreography (Lusion "Our Approach" feel)
+    const peel = Math.sin(Math.PI * expand);
+    const outPeel = smoothstep(0.84, 1.0, p);
+    const tSec = time * 0.0012;
+    const floatY = Math.sin(tSec) * 6.5;
+    const floatRotX = Math.cos(tSec * 0.85) * 1.35;
+    const floatRotY = Math.sin(tSec * 0.7) * 1.55;
+
+    const curX = lerp(startX, 0, expand);
+    const curY = lerp(startY, topMargin, expand) + floatY - peel * 18;
+    const liftZ = peel * 78 + (1 - expand) * 10;
+    const rotX = peel * 14.5 - outPeel * 6.5 + floatRotX - morphPtr.y * 2.2;
+    const rotY = -peel * 11.5 + floatRotY + morphPtr.x * 2.5;
+    const rotZ = -peel * 2.3 + Math.sin(tSec * 0.5) * 0.35;
+
+    morphFrame.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, ${liftZ.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg)`;
     morphFrame.style.width = `${lerp(startW, endW, expand).toFixed(2)}px`;
     morphFrame.style.height = `${lerp(startH, endH, expand).toFixed(2)}px`;
-    morphFrame.style.borderRadius = `${lerp(20, 24, expand).toFixed(1)}px`;
+    morphFrame.style.borderRadius = `${lerp(20, 26, expand).toFixed(1)}px`;
+    morphFrame.style.setProperty("--peel", Math.max(peel, outPeel * 0.6).toFixed(3));
+    morphFrame.style.setProperty("--peel-sweep", expand.toFixed(3));
     morphFrame.style.setProperty("--teaser-op", teaserOp.toFixed(3));
     morphFrame.style.setProperty("--interior-open", interior.toFixed(3));
     morphFrame.style.setProperty("--morph-progress", p.toFixed(3));
