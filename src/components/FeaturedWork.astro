@@ -72,7 +72,16 @@ import { PROJECTS } from "../data/studio";
         <div class:list={["project-media", project.mediaClass]}>
           <div class="project-sheen" aria-hidden="true"></div>
           <div
-            class:list={["mock-window", { "mock-window--dark": project.mockVariant === "saas" }]}
+            class:list={[
+              "mock-window",
+              {
+                "mock-window--dark": project.mockVariant === "saas",
+                "morph-slot morph-slot--layer": idx === 0
+              }
+            ]}
+            data-morph-slot={idx === 0 ? "layer" : undefined}
+            data-morph-radius={idx === 0 ? "18" : undefined}
+            data-morph-color={idx === 0 ? "#d4f86b" : undefined}
             aria-hidden="true"
           >
             <div class="mock-top">

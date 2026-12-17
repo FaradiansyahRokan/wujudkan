@@ -1,4 +1,5 @@
 :root {
+  --brand-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='137' height='137'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.68' numOctaves='3' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   color-scheme: light;
   --bg: #eff1ec;
   --bg-elevated: #e3e7de;
@@ -1843,7 +1844,6 @@ dialog textarea {
   overflow: hidden;
   pointer-events: auto;
   isolation: isolate;
-  --splash-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='137' height='137'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.68' numOctaves='3' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 
 html[data-brand-splash] .preloader { display: grid; }
@@ -1854,7 +1854,7 @@ html[data-brand-splash] .cursor-follower { visibility: hidden; }
   position: absolute;
   inset: 0;
   background:
-    var(--splash-grain) var(--splash-grain-x, 0px) var(--splash-grain-y, 0px) / 137px 137px repeat,
+    var(--brand-grain) var(--splash-grain-x, 0px) var(--splash-grain-y, 0px) / 137px 137px repeat,
     radial-gradient(ellipse at 58% 48%, #365745 0%, #173027 38%, #101916 79%);
   background-blend-mode: soft-light, normal;
   opacity: var(--splash-bg, 1);
@@ -1900,7 +1900,7 @@ html[data-brand-splash] .cursor-follower { visibility: hidden; }
 .preloader-char {
   opacity: 0;
   color: transparent;
-  background: var(--splash-grain) var(--splash-grain-x, 0px) var(--splash-grain-y, 0px) / 137px 137px repeat, #f4efd9;
+  background: var(--brand-grain) var(--splash-grain-x, 0px) var(--splash-grain-y, 0px) / 137px 137px repeat, #f4efd9;
   background-blend-mode: soft-light;
   -webkit-background-clip: text;
   background-clip: text;
@@ -2284,4 +2284,178 @@ dialog input[type="text"] {
   .tunnel-sticky { position: relative; height: 65svh; }
   .tunnel-frame { clip-path: none; }
   .preloader { display: none !important; }
+}
+
+/* =========================================================
+   Scroll-Driven Stop-Motion Logo Morph & Hollow UI Slots
+   ========================================================= */
+.brand-journey {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  overflow: visible;
+}
+.bj-svg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.bj-streak {
+  fill: none;
+  stroke-linecap: round;
+}
+.bj-blob {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  background-color: var(--lime);
+  background-image: var(--brand-grain), radial-gradient(ellipse at 32% 18%, rgba(255, 255, 255, 0.45), transparent 64%);
+  background-size: 64px 64px, 100% 100%;
+  background-blend-mode: soft-light, soft-light;
+  box-shadow: 0 12px 28px rgba(15, 22, 19, 0.18);
+  will-change: transform, width, height;
+}
+
+/* Header wordmark dot turns into a hollow ring when it jumps out */
+.site-header .wordmark-dot.is-hollow {
+  background: transparent;
+  border: 1.5px dashed var(--emerald);
+  opacity: 0.7;
+  transform: scale(1.08);
+}
+html.is-dark .site-header .wordmark-dot.is-hollow {
+  border-color: var(--lime);
+}
+
+/* Stop-motion 3-frame stamp impact jolt when a slot gets filled */
+@keyframes morph-stamp {
+  0% { transform: scale(1.035) rotate(-0.85deg); }
+  50% { transform: scale(0.985) rotate(0.45deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.morph-slot.is-stamped {
+  animation: morph-stamp 220ms steps(3, end);
+}
+
+/* Slot 1: Display Text Highlight Pill ("terukur.") */
+.mask-line--morph {
+  overflow: visible;
+}
+.morph-slot--text {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.02em 0.24em 0.08em;
+  margin-left: 0.04em;
+  border-radius: 18px;
+  border: 2px solid transparent;
+  vertical-align: baseline;
+}
+html.has-morph-journey .morph-slot--text.is-hollow {
+  background: transparent;
+  border: 2px dashed rgba(29, 91, 68, 0.38);
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(15, 22, 19, 0.34);
+}
+html.has-morph-journey .morph-slot--text.is-filled {
+  background-color: var(--lime);
+  background-image: var(--brand-grain);
+  background-size: 64px 64px;
+  border-color: var(--lime);
+  color: var(--ink);
+  -webkit-text-stroke: 0;
+}
+
+/* Slot 2: Full Bento Card ("100% In-House") */
+.morph-slot--card .morph-slot-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.2rem;
+  height: 100%;
+}
+html.has-morph-journey .morph-slot--card.is-hollow {
+  background: transparent !important;
+  border: 2px dashed rgba(29, 91, 68, 0.34) !important;
+  box-shadow: none !important;
+}
+html.has-morph-journey .morph-slot--card.is-hollow .morph-slot-inner {
+  opacity: 0.24;
+  filter: grayscale(1);
+}
+html.has-morph-journey .morph-slot--card.is-filled {
+  background-color: var(--lime) !important;
+  background-image: var(--brand-grain);
+  background-size: 64px 64px;
+  border: 2px solid var(--lime) !important;
+  color: var(--ink);
+}
+html.has-morph-journey .morph-slot--card.is-filled .morph-slot-inner {
+  opacity: 1;
+  filter: none;
+}
+html.has-morph-journey .morph-slot--card.is-filled .glance-desc {
+  color: rgba(15, 22, 19, 0.78);
+}
+html.has-morph-journey .morph-slot--card.is-filled .glance-cta {
+  background: var(--ink);
+  color: var(--lime);
+  border-color: var(--ink);
+}
+
+/* Slot 3: Featured Showcase Layer (.mock-window in Ruang Rupa) */
+html.has-morph-journey .morph-slot--layer.is-hollow {
+  background: rgba(15, 22, 19, 0.16) !important;
+  border: 2px dashed rgba(212, 248, 107, 0.56) !important;
+  box-shadow: none !important;
+}
+html.has-morph-journey .morph-slot--layer.is-hollow > * {
+  opacity: 0.2;
+}
+html.has-morph-journey .morph-slot--layer.is-filled {
+  background-color: var(--lime) !important;
+  background-image: var(--brand-grain);
+  background-size: 64px 64px;
+  border: 2px solid var(--lime) !important;
+  color: var(--ink);
+}
+html.has-morph-journey .morph-slot--layer.is-filled > * {
+  opacity: 1;
+}
+html.has-morph-journey .morph-slot--layer.is-filled .mock-top {
+  color: rgba(15, 22, 19, 0.65);
+}
+html.has-morph-journey .morph-slot--layer.is-filled .mock-tile {
+  background: rgba(15, 22, 19, 0.08);
+  border-color: rgba(15, 22, 19, 0.14);
+}
+html.has-morph-journey .morph-slot--layer.is-filled .mock-tile svg {
+  stroke: var(--ink);
+}
+
+/* Slots 4 & 5: Hollow Pill CTA Buttons (#layanan & #tunnel) */
+html.has-morph-journey .morph-slot--button.is-hollow {
+  background: transparent !important;
+  border: 1.75px dashed rgba(212, 248, 107, 0.58) !important;
+  color: rgba(212, 248, 107, 0.45) !important;
+  box-shadow: none !important;
+}
+html.has-morph-journey .morph-slot--button.is-hollow .pill-dot {
+  background: transparent !important;
+  border: 1.5px dashed rgba(212, 248, 107, 0.65);
+}
+html.has-morph-journey .morph-slot--button.is-filled {
+  background-color: var(--lime) !important;
+  background-image: var(--brand-grain);
+  background-size: 64px 64px;
+  border-color: var(--lime) !important;
+  color: var(--ink) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-journey { display: none; }
 }

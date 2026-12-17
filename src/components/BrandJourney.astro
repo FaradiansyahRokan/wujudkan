@@ -1,0 +1,47 @@
+---
+// Stop-motion scroll-driven ink traveler & radial splash overlay
+---
+
+<div class="brand-journey" id="brand-journey" aria-hidden="true">
+  <div class="bj-blob" id="bj-blob" hidden></div>
+  <svg class="bj-svg" id="bj-svg" focusable="false">
+    <defs>
+      <filter id="bj-ink-filter" x="-30%" y="-30%" width="160%" height="160%">
+        <feTurbulence
+          id="bj-turbulence"
+          type="fractalNoise"
+          baseFrequency="0.055"
+          numOctaves="2"
+          seed="3"
+          result="noise"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+    <g id="bj-trail" filter="url(#bj-ink-filter)">
+      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-drop" cx="0" cy="0" rx="0" ry="0" />
+    </g>
+    <g id="bj-burst" filter="url(#bj-ink-filter)">
+      <path class="bj-streak" d="" />
+      <path class="bj-streak" d="" />
+      <path class="bj-streak" d="" />
+      <path class="bj-streak" d="" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+      <ellipse class="bj-splat" cx="0" cy="0" rx="0" ry="0" />
+    </g>
+  </svg>
+</div>

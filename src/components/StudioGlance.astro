@@ -25,7 +25,16 @@ import { GLANCE_CARDS } from "../data/studio";
 
   <div class="glance-grid">
     {GLANCE_CARDS.map(card => (
-      <article class:list={["glance-card", `glance-card--${card.variant}`]}>
+      <article
+        class:list={[
+          "glance-card",
+          `glance-card--${card.variant}`,
+          { "morph-slot morph-slot--card": card.variant === "light" }
+        ]}
+        data-morph-slot={card.variant === "light" ? "card" : undefined}
+        data-morph-radius={card.variant === "light" ? "26" : undefined}
+        data-morph-color={card.variant === "light" ? "#d4f86b" : undefined}
+      >
         {card.variant === "stone" && card.stack ? (
           <>
             <div class="glance-card-head">
@@ -39,7 +48,7 @@ import { GLANCE_CARDS } from "../data/studio";
             <p class="glance-desc">{card.desc}</p>
           </>
         ) : (
-          <>
+          <div class="morph-slot-inner">
             <div class="glance-card-head">
               {card.metric && <strong class="glance-metric">{card.metric}</strong>}
               <h3>{card.title}</h3>
@@ -50,7 +59,7 @@ import { GLANCE_CARDS } from "../data/studio";
                 {card.cta}
               </button>
             )}
-          </>
+          </div>
         )}
       </article>
     ))}
