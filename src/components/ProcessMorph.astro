@@ -54,8 +54,12 @@ const first = MORPH_STORIES[0];
         </div>
       </div>
 
+      <div class="morph-frame-wrap" id="morph-frame-wrap">
       <div class="morph-frame" id="morph-frame">
         <canvas id="morph-canvas"></canvas>
+        <svg class="morph-peel-outline" width="100%" height="100%" fill="none" aria-hidden="true">
+          <path id="morph-peel-stroke" stroke="rgba(212, 248, 107, 0.34)" stroke-width="1.6" />
+        </svg>
         <div class="morph-interior">
           <div class="morph-top-meta">
             <span>Wujudkan — Sistem Produk</span>
@@ -140,6 +144,7 @@ const first = MORPH_STORIES[0];
             <div class="morph-progress-track"><div class="morph-progress-fill"></div></div>
           </div>
         </div>
+      </div>
       </div>
 
       <div class="crosshair-bar morph-rail-bottom" id="morph-rail-bottom" aria-hidden="true">

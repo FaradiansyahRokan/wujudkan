@@ -124,25 +124,47 @@ export const MORPH_FS = `
   uniform vec2 u_res;
   uniform float u_time;
   uniform vec2 u_mouse;
+  uniform float u_progress;
 
   void main() {
     vec2 uv = gl_FragCoord.xy / u_res;
-    float t = u_time * 0.38;
+    float t = u_time * 0.55;
     vec2 p = uv * 2.0 - 1.0;
     p.x *= u_res.x / max(1.0, u_res.y);
 
-    float wave1 = sin(p.x * 1.9 + t + sin(p.y * 1.6 - t * 0.7));
-    float wave2 = cos(p.y * 2.1 - t * 0.8 + sin(p.x * 1.5 + t * 0.6));
-    float flow = (wave1 + wave2) * 0.5;
+    // Liquid wave domain warping + scroll/peel cloth fold
+    float peel = u_progress;
+    vec2 warp = p;
+    warp.x += sin(p.y * 3.1 + t * 1.4 + peel * 4.5) * (0.09 + peel * 0.14);
+    warp.y += cos(p.x * 2.7 - t * 1.15 - peel * 3.8) * (0.08 + peel * 0.12);
 
-    vec3 cDeep = vec3(0.032, 0.062, 0.052);
-    vec3 cMid  = vec3(0.095, 0.245, 0.185);
-    vec3 cLime = vec3(0.62, 0.84, 0.28);
+    // Cursor liquid ripple
+    float md = length(p - vec2(u_mouse.x * 1.2, -u_mouse.y * 0.9));
+    float ripple = sin(md * 14.0 - t * 4.2) * exp(-md * 2.6) * 0.12;
+    warp += normalize(p - vec2(u_mouse.x * 1.2, -u_mouse.y * 0.9) + 0.001) * ripple;
 
-    vec3 col = mix(cDeep, cMid, smoothstep(-0.7, 0.75, flow));
-    float glow = exp(-length(p - vec2(0.65 * sin(t * 0.7) + u_mouse.x * 0.4, 0.35 * cos(t * 0.5) - u_mouse.y * 0.3)) * 1.65);
-    col += cLime * glow * 0.28;
-    col *= 1.0 - length(uv - 0.5) * 0.42;
+    float w1 = sin(warp.x * 2.4 + t + sin(warp.y * 2.1 - t * 0.8));
+    float w2 = cos(warp.y * 2.6 - t * 0.9 + sin(warp.x * 1.9 + t * 0.7));
+    float flow = (w1 + w2) * 0.5;
+
+    // Diagonal cloth-peel fold ridge (dark crease + bright luminous crest)
+    float diag = (uv.x * 0.85 + uv.y * 0.55) - (0.35 + peel * 0.55);
+    float foldCrest = exp(-diag * diag * 28.0) * peel;
+    float foldCrease = exp(-(diag + 0.14) * (diag + 0.14) * 32.0) * peel;
+
+    vec3 cDeep = vec3(0.026, 0.056, 0.046);
+    vec3 cMid  = vec3(0.095, 0.275, 0.205);
+    vec3 cAqua = vec3(0.18, 0.48, 0.36);
+    vec3 cLime = vec3(0.82, 0.97, 0.41);
+
+    vec3 col = mix(cDeep, cMid, smoothstep(-0.75, 0.75, flow));
+    col = mix(col, cAqua, smoothstep(0.35, 0.95, w1 * w2) * 0.45);
+    col -= vec3(0.04, 0.08, 0.06) * foldCrease * 0.9;
+    col += mix(cAqua, cLime, 0.65) * foldCrest * 0.42;
+
+    float glow = exp(-md * 1.85);
+    col += cLime * glow * (0.24 + peel * 0.18);
+    col *= 1.0 - length(uv - 0.5) * 0.36;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
