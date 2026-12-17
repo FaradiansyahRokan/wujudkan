@@ -2,25 +2,6 @@
 import { BRIEF_CHIPS } from "../data/studio";
 ---
 
-<dialog id="case-dialog" aria-labelledby="case-title">
-  <div class="dialog-head">
-    <div>
-      <div class="case-kicker" id="case-kicker">KATALOG • WEB</div>
-      <h2 id="case-title">Ruang Rupa</h2>
-    </div>
-    <form method="dialog">
-      <button type="submit" class="dialog-close" aria-label="Tutup pratinjau">✕</button>
-    </form>
-  </div>
-  <p class="case-summary" id="case-summary"></p>
-  <div class="case-highlights" id="case-highlights"></div>
-  <div class="dialog-actions">
-    <button type="button" class="pill" id="case-cta">
-      <span class="pill-dot" aria-hidden="true"></span>Bangun Konsep Serupa ↗
-    </button>
-  </div>
-</dialog>
-
 <dialog id="brief" aria-labelledby="brief-heading">
   <div class="dialog-head">
     <h2 id="brief-heading">Tulis brief awal</h2>
@@ -28,20 +9,37 @@ import { BRIEF_CHIPS } from "../data/studio";
       <button type="submit" class="dialog-close" aria-label="Tutup dialog">✕</button>
     </form>
   </div>
+
   <div class="dialog-chips" id="brief-chips" role="group" aria-label="Pilih jenis proyek">
     {BRIEF_CHIPS.map(chip => (
       <button type="button" class="dialog-chip" data-chip={chip}>{chip}</button>
     ))}
   </div>
+
+  <label for="brief-name">Nama atau brand (opsional):</label>
+  <input
+    id="brief-name"
+    type="text"
+    placeholder="Contoh: Rokan — Studio Karsa"
+    autocomplete="organization"
+  />
+
   <label for="brief-notes">Ceritakan tujuan, fitur utama, atau target waktumu:</label>
   <textarea
     id="brief-notes"
     placeholder="Contoh: Kami ingin meredesign website perusahaan dan menambahkan katalog interaktif untuk 50 produk..."
   ></textarea>
+
   <div class="dialog-actions">
-    <button class="pill" id="copy-brief" type="button">
-      <span class="pill-dot" aria-hidden="true"></span>Salin Brief
-    </button>
+    <div class="dialog-btn-group">
+      <button class="pill pill--lime" id="send-wa" type="button">
+        <span class="pill-dot" aria-hidden="true"></span>Kirim WhatsApp ↗
+      </button>
+      <button class="pill" id="send-email" type="button">
+        <span class="pill-dot" aria-hidden="true"></span>Kirim Email ↗
+      </button>
+      <button class="pill pill--light" id="copy-brief" type="button">Salin</button>
+    </div>
     <p id="feedback" role="status"></p>
   </div>
 </dialog>

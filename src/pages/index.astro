@@ -4,6 +4,10 @@ import Hero from "../components/Hero.astro";
 import ProcessMorph from "../components/ProcessMorph.astro";
 import FeaturedWork from "../components/FeaturedWork.astro";
 import ServicesBand from "../components/ServicesBand.astro";
+import NextCurtain from "../components/NextCurtain.astro";
+import { PROJECTS } from "../data/studio";
+
+const firstCase = PROJECTS[0];
 ---
 
 <BaseLayout>
@@ -11,4 +15,10 @@ import ServicesBand from "../components/ServicesBand.astro";
   <ProcessMorph />
   <FeaturedWork />
   <ServicesBand />
+  <NextCurtain
+    eyebrow="TERUS EKSPLORASI"
+    title={`Studi Kasus: ${firstCase.title}`}
+    href={`/karya/${firstCase.slug}`}
+    meta={firstCase.tags}
+  />
 </BaseLayout>

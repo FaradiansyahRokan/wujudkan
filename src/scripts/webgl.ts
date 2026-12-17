@@ -4,6 +4,7 @@ export interface ShaderHandle {
   uRes: WebGLUniformLocation | null;
   uTime: WebGLUniformLocation | null;
   uMouse: WebGLUniformLocation | null;
+  uProgress: WebGLUniformLocation | null;
 }
 
 const QUAD_VS = `
@@ -146,6 +147,45 @@ export const MORPH_FS = `
   }
 `;
 
+export const TUNNEL_FS = `
+  precision mediump float;
+  uniform vec2 u_res;
+  uniform float u_time;
+  uniform vec2 u_mouse;
+  uniform float u_progress;
+
+  void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+    uv -= u_mouse * 0.08;
+
+    float r = max(0.06, length(uv));
+    float angle = atan(uv.y, uv.x);
+
+    // Camera flies smoothly forward with scroll progress + subtle idle drift
+    float z = 1.4 / r - (u_progress * 9.5 + u_time * 0.32);
+    float twist = angle + z * 0.14 + u_progress * 0.85;
+
+    // Luminous architectural tunnel rings & ribs
+    float ring = smoothstep(0.92, 0.99, abs(sin(z * 3.14159)));
+    float rib = smoothstep(0.94, 0.995, abs(sin(twist * 6.0)));
+    float grid = max(ring * 0.85, rib * 0.55);
+
+    float depthFade = smoothstep(0.06, 0.45, r) * smoothstep(1.35, 0.28, r);
+    vec3 bg = vec3(0.024, 0.048, 0.04);
+    vec3 emerald = vec3(0.14, 0.44, 0.32);
+    vec3 lime = vec3(0.83, 0.97, 0.42);
+
+    vec3 col = bg;
+    col += mix(emerald, lime, smoothstep(0.25, 0.9, u_progress)) * grid * depthFade * 0.95;
+
+    // Central luminous portal core
+    float core = exp(-r * (4.2 - u_progress * 1.6));
+    col += mix(emerald, lime, 0.55) * core * (0.42 + u_progress * 0.35);
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
 function compileShader(gl: WebGLRenderingContext, type: number, src: string): WebGLShader | null {
   const sh = gl.createShader(type);
   if (!sh) return null;
@@ -191,7 +231,8 @@ export function initShaderCanvas(canvas: HTMLCanvasElement, fsSrc: string): Shad
     prog,
     uRes: gl.getUniformLocation(prog, "u_res"),
     uTime: gl.getUniformLocation(prog, "u_time"),
-    uMouse: gl.getUniformLocation(prog, "u_mouse")
+    uMouse: gl.getUniformLocation(prog, "u_mouse"),
+    uProgress: gl.getUniformLocation(prog, "u_progress")
   };
 }
 

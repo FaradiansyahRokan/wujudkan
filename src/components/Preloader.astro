@@ -1,0 +1,23 @@
+---
+---
+
+<div class="preloader" id="preloader" aria-hidden="true">
+  <div class="preloader-inner">
+    <div class="preloader-brand">
+      wujudkan<span class="wordmark-dot"></span>
+    </div>
+    <div class="preloader-bottom">
+      <span class="preloader-note">DIGITAL PRODUCT STUDIO — ID</span>
+      <span class="preloader-count" id="preloader-count">00</span>
+    </div>
+    <div class="preloader-bar"><div class="preloader-bar-fill" id="preloader-bar-fill"></div></div>
+  </div>
+</div>
+
+<script is:inline>
+  // Immediately hide preloader on repeat navigations within the same session (no flash)
+  if (sessionStorage.getItem("wujudkan_intro_done") === "1") {
+    const el = document.getElementById("preloader");
+    if (el) el.style.display = "none";
+  }
+</script>

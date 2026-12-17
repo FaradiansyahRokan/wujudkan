@@ -1,0 +1,166 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import NextCurtain from "../../components/NextCurtain.astro";
+import { PROJECTS, type ProjectCase } from "../../data/studio";
+
+export function getStaticPaths() {
+  return PROJECTS.map((project, index) => ({
+    params: { slug: project.slug },
+    props: {
+      project,
+      nextProject: PROJECTS[(index + 1) % PROJECTS.length]
+    }
+  }));
+}
+
+interface Props {
+  project: ProjectCase;
+  nextProject: ProjectCase;
+}
+
+const { project, nextProject } = Astro.props;
+---
+
+<BaseLayout
+  title={`${project.title} — Studi Kasus Wujudkan`}
+  description={project.summary}
+>
+  <article class="case-page">
+    <header class="case-hero">
+      <a class="case-back" href="/#karya">← Kembali ke Karya &amp; Konsep</a>
+      <div class="case-tags" data-scramble={project.tags}>{project.tags}</div>
+      <h1 class="case-page-title">{project.title}</h1>
+      <p class="case-page-lead">{project.summary}</p>
+
+      <dl class="case-meta-grid">
+        <div>
+          <dt>Klien</dt>
+          <dd>{project.client}</dd>
+        </div>
+        <div>
+          <dt>Peran Kami</dt>
+          <dd>{project.role}</dd>
+        </div>
+        <div>
+          <dt>Tahun</dt>
+          <dd>{project.year}</dd>
+        </div>
+        <div>
+          <dt>Kategori</dt>
+          <dd>{project.preset}</dd>
+        </div>
+      </dl>
+    </header>
+
+    <section class="case-stage-wrap">
+      <div class:list={["case-stage-frame", project.mediaClass]}>
+        <div
+          class:list={["mock-window mock-window--large", { "mock-window--dark": project.mockVariant === "saas" }]}
+        >
+          <div class="mock-top">
+            <span>{project.topLeft}</span>
+            <span>{project.topRight}</span>
+          </div>
+          <div>
+            <div class="mock-headline">{project.headline}</div>
+            <div class="mock-sub">{project.sub}</div>
+          </div>
+
+          {project.mockVariant === "catalog" && (
+            <div class="mock-tiles">
+              <div class="mock-tile">
+                <svg viewBox="0 0 60 60">
+                  <path d="M14 29H46M17 29L13 49M43 29L47 49M21 29L18 13H41L43 29" />
+                </svg>
+              </div>
+              <div class="mock-tile">
+                <svg viewBox="0 0 60 60">
+                  <path d="M9 23H51V28H9ZM15 28L12 51M45 28L48 51" />
+                </svg>
+              </div>
+              <div class="mock-tile">
+                <svg viewBox="0 0 60 60">
+                  <path d="M15 9H45V50H15ZM15 23H45M15 37H45" />
+                </svg>
+              </div>
+            </div>
+          )}
+
+          {project.mockVariant === "ops" && (
+            <div class="mock-list">
+              <div class="mock-list-item"><span>#ORD-026 · Bandung</span><span class="mock-pill">Siap Kirim</span></div>
+              <div class="mock-list-item"><span>#ORD-025 · Jakarta Selatan</span><span class="mock-pill">Diproses</span></div>
+              <div class="mock-list-item"><span>#ORD-024 · Surabaya</span><span class="mock-pill">Terkirim</span></div>
+            </div>
+          )}
+
+          {project.mockVariant === "saas" && (
+            <div class="mock-bars">
+              <i style="--h:36%"></i>
+              <i style="--h:52%"></i>
+              <i style="--h:44%"></i>
+              <i style="--h:68%"></i>
+              <i style="--h:62%"></i>
+              <i style="--h:92%"></i>
+            </div>
+          )}
+
+          {project.mockVariant === "editorial" && (
+            <div class="mock-editorial">
+              <div class="mock-swatch"></div>
+              <div class="mock-list">
+                <div class="mock-list-item"><span>Proyek</span><strong>48</strong></div>
+                <div class="mock-list-item"><span>Kecepatan</span><strong>99/100</strong></div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+
+    <section class="case-body">
+      <div class="case-body-col">
+        <span class="section-kicker">Tantangan</span>
+        <h2>Masalah yang perlu diselesaikan.</h2>
+        <p>{project.challenge}</p>
+      </div>
+      <div class="case-body-col">
+        <span class="section-kicker">Pendekatan &amp; Solusi</span>
+        <h2>Bagaimana Wujudkan merancangnya.</h2>
+        <p>{project.solution}</p>
+        <ul class="case-deliverables">
+          {project.deliverables.map(item => <li>{item}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section class="case-impact" data-dark-section>
+      <div class="case-impact-inner">
+        <div>
+          <span class="section-kicker" style="color:var(--lime)">Dampak &amp; Hasil</span>
+          <h2>Terukur sejak hari pertama peluncuran.</h2>
+        </div>
+        <div class="case-impact-stats">
+          {project.stats.map(([value, label]) => (
+            <div class="impact-card">
+              <b>{value}</b>
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+        <div class="case-impact-cta">
+          <button type="button" class="pill pill--lime" data-open-brief data-preset={project.preset}>
+            <span class="pill-dot" aria-hidden="true"></span>Bangun Konsep Serupa ↗
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <NextCurtain
+      eyebrow="PROYEK BERIKUTNYA"
+      title={nextProject.title}
+      href={`/karya/${nextProject.slug}`}
+      meta={nextProject.tags}
+    />
+  </article>
+</BaseLayout>

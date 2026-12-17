@@ -10,7 +10,11 @@ export interface MorphStory {
 
 export interface ProjectCase {
   id: number;
+  slug: string;
   title: string;
+  year: string;
+  client: string;
+  role: string;
   tags: string;
   preset: string;
   mediaClass: string;
@@ -20,6 +24,9 @@ export interface ProjectCase {
   headline: string;
   sub: string;
   summary: string;
+  challenge: string;
+  solution: string;
+  deliverables: string[];
   stats: [string, string][];
 }
 
@@ -34,6 +41,12 @@ export interface PillarItem {
   title: string;
   desc: string;
 }
+
+export const STUDIO_CONTACT = {
+  email: "halo@wujudkan.id",
+  whatsapp: "6281234567890",
+  location: "Jakarta & Remote — Indonesia"
+};
 
 export const MORPH_STORIES: MorphStory[] = [
   {
@@ -68,7 +81,11 @@ export const MORPH_STORIES: MorphStory[] = [
 export const PROJECTS: ProjectCase[] = [
   {
     id: 0,
+    slug: "ruang-rupa",
     title: "Ruang Rupa",
+    year: "2026",
+    client: "Ruang Rupa Living",
+    role: "UI/UX, Motion & Frontend",
     tags: "KATALOG • WEB • PENGALAMAN PRODUK",
     preset: "Website katalog",
     mediaClass: "pm-1",
@@ -79,6 +96,11 @@ export const PROJECTS: ProjectCase[] = [
     sub: "120+ item · Filter material & dimensi real-time",
     summary:
       "Katalog furnitur editorial dengan filter material, dimensi, dan estimasi kustomisasi secara instan—dirancang agar calon pembeli dapat membandingkan ratusan produk tanpa halaman terasa berat.",
+    challenge:
+      "Katalog lama berbentuk PDF dan halaman statis lambat membuat calon klien arsitek maupun pemilik rumah kesulitan membandingkan dimensi, bahan kayu, dan ketersediaan stok.",
+    solution:
+      "Kami merancang katalog web bergaya editorial dengan pencarian instan berbasis klien, pratinjau proporsi ruang, serta alur permintaan penawaran langsung ke tim sales dalam dua klik.",
+    deliverables: ["Arsitektur Informasi", "Design System Editorial", "Katalog Filter Instan", "Optimasi Core Web Vitals"],
     stats: [
       ["120+", "SKU Kurasi"],
       ["0.4 dtk", "Filter Instan"],
@@ -87,7 +109,11 @@ export const PROJECTS: ProjectCase[] = [
   },
   {
     id: 1,
+    slug: "alur-ops",
     title: "Alur Ops",
+    year: "2026",
+    client: "Alur Distribusi Nusantara",
+    role: "Product Design & Web App",
     tags: "APLIKASI INTERNAL • LOGISTIK • SISTEM",
     preset: "Aplikasi internal",
     mediaClass: "pm-2",
@@ -98,6 +124,11 @@ export const PROJECTS: ProjectCase[] = [
     sub: "Satu ruang kerja untuk gudang, kurir, dan admin",
     summary:
       "Ruang kerja terpadu untuk memantau pesanan harian, status gudang, dan penugasan kurir secara real-time—menggantikan 5 spreadsheet terpisah menjadi satu alur cepat.",
+    challenge:
+      "Tim admin, gudang, dan pengiriman saling bergantung pada grup chat dan file spreadsheet terpisah sehingga status pengiriman sering terlambat diperbarui.",
+    solution:
+      "Kami membangun aplikasi internal ringan dengan papan status real-time, filter cepat per kota/kurir, dan log perubahan otomatis agar setiap divisi melihat kebenaran data yang sama.",
+    deliverables: ["Riset Alur Operasional", "Dashboard Real-Time", "Role & Akses Tim", "Ekspor Laporan Harian"],
     stats: [
       ["3 Tim", "Tersinkron"],
       ["-62%", "Waktu Rekap"],
@@ -106,7 +137,11 @@ export const PROJECTS: ProjectCase[] = [
   },
   {
     id: 2,
+    slug: "ritme",
     title: "Ritme",
+    year: "2026",
+    client: "Ritme Technologies",
+    role: "SaaS Architecture & UI",
     tags: "SAAS • ANALITIK • BILLING",
     preset: "Pengembangan SaaS",
     mediaClass: "pm-3",
@@ -117,6 +152,11 @@ export const PROJECTS: ProjectCase[] = [
     sub: "Retensi kohort, tagihan otomatis, dan laporan tim",
     summary:
       "Platform analitik langganan untuk bisnis digital: memantau MRR, churn kohort, dan penagihan otomatis dengan antarmuka dark-mode yang fokus dan ringan.",
+    challenge:
+      "Founder SaaS membutuhkan visibilitas instan terhadap pertumbuhan MRR, retensi pelanggan, dan status invoice tanpa harus mengekspor data manual setiap pekan.",
+    solution:
+      "Kami merancang antarmuka dark-mode berdensitas tinggi namun tetap lega, lengkap dengan grafik interaktif 60fps, notifikasi webhook billing, dan ringkasan kohort satu layar.",
+    deliverables: ["Onboarding & Billing Flow", "Dashboard Analitik 60fps", "Integrasi Webhook", "Design System Dark Mode"],
     stats: [
       ["+24.8%", "Pertumbuhan MRR"],
       ["Real-time", "Webhook Billing"],
@@ -125,7 +165,11 @@ export const PROJECTS: ProjectCase[] = [
   },
   {
     id: 3,
+    slug: "karsa-architecture",
     title: "Karsa Architecture",
+    year: "2026",
+    client: "Karsa Studio Jakarta",
+    role: "Redesign, Motion & WebGL",
     tags: "COMPANY PROFILE • MOTION • REDESIGN",
     preset: "Upgrade & redesign",
     mediaClass: "pm-4",
@@ -136,6 +180,11 @@ export const PROJECTS: ProjectCase[] = [
     sub: "Narasi editorial dengan transisi mulus di semua layar",
     summary:
       "Redesign menyeluruh situs studio arsitektur dengan ritme editorial, transisi halus antar proyek, dan optimasi performa untuk perangkat desktop maupun mobile.",
+    challenge:
+      "Situs lama terasa berat, penuh gambar tak terkompresi, dan gagal merepresentasikan kualitas ruang arsitektur yang presisi dan tenang.",
+    solution:
+      "Kami menata ulang seluruh grid editorial, memadukan tipografi tegas dengan transisi halus antar halaman, dan memangkas waktu muat hingga skor performa menyentuh 99/100.",
+    deliverables: ["Redesign Identitas Web", "Arsip 48 Proyek", "Animasi Scroll Editorial", "Optimasi Performa 99/100"],
     stats: [
       ["99/100", "Skor Performa"],
       ["48", "Arsip Proyek"],

@@ -1,5 +1,7 @@
 ---
+import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
+import Preloader from "../components/Preloader.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Dialogs from "../components/Dialogs.astro";
@@ -25,6 +27,7 @@ const {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <ClientRouter />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -34,6 +37,8 @@ const {
     <link rel="stylesheet" href="/vendor/locomotive-scroll-5.1.2.css" />
   </head>
   <body>
+    <Preloader />
+
     <div class="cursor-follower" id="cursor" aria-hidden="true">
       <span class="cursor-pill" id="cursor-pill"></span>
     </div>
@@ -51,7 +56,16 @@ const {
     <script is:inline src="/vendor/locomotive-scroll-5.1.2.min.js"></script>
     <script>
       import { bootStudio } from "../scripts/motion";
-      bootStudio();
+
+      let cleanup: (() => void) | null = null;
+      document.addEventListener("astro:before-swap", () => {
+        cleanup?.();
+        cleanup = null;
+      });
+      document.addEventListener("astro:page-load", () => {
+        cleanup?.();
+        cleanup = bootStudio();
+      });
     </script>
   </body>
 </html>

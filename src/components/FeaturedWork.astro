@@ -12,15 +12,22 @@ import { PROJECTS } from "../data/studio";
       </h2>
     </div>
     <p>
-      Klik kartu untuk melihat ringkasan konsep. Setiap proyek dirancang menyesuaikan karakter bisnis—dari
-      katalog interaktif hingga SaaS berlangganan.
+      Klik kartu untuk membuka halaman studi kasus lengkap. Setiap proyek dirancang menyesuaikan
+      karakter bisnis—dari katalog interaktif hingga SaaS berlangganan.
     </p>
   </div>
 
   <div class="work-grid">
     {PROJECTS.map(project => (
-      <button type="button" class="project-card" data-card data-case={project.id} data-cursor="LIHAT ↗">
+      <a
+        href={`/karya/${project.slug}`}
+        class="project-card"
+        data-card
+        data-tilt-card
+        data-cursor="LIHAT ↗"
+      >
         <div class:list={["project-media", project.mediaClass]}>
+          <div class="project-sheen" aria-hidden="true"></div>
           <div
             class:list={["mock-window", { "mock-window--dark": project.mockVariant === "saas" }]}
             aria-hidden="true"
@@ -94,7 +101,7 @@ import { PROJECTS } from "../data/studio";
             </span>
           </div>
         </div>
-      </button>
+      </a>
     ))}
   </div>
 

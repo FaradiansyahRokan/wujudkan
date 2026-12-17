@@ -1,0 +1,28 @@
+---
+interface Props {
+  eyebrow?: string;
+  title: string;
+  href: string;
+  meta?: string;
+}
+
+const {
+  eyebrow = "HALAMAN BERIKUTNYA",
+  title,
+  href,
+  meta = "LIHAT STUDI KASUS ↗"
+} = Astro.props;
+---
+
+<a class="next-curtain" href={href} data-cursor="BUKA ↗">
+  <div class="next-curtain-inner">
+    <div class="next-curtain-top">
+      <span>{eyebrow}</span>
+      <span>{meta}</span>
+    </div>
+    <div class="next-curtain-title">
+      <span>{title}</span>
+      <span class="next-curtain-arrow" aria-hidden="true">→</span>
+    </div>
+  </div>
+</a>
