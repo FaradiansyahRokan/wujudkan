@@ -4,21 +4,6 @@ const first = SERVICES[0];
 ---
 
 <section class="dark-band" id="layanan" data-dark-section aria-labelledby="services-heading">
-  <svg class="services-ribbon-bg" viewBox="0 0 1440 760" fill="none" preserveAspectRatio="none" aria-hidden="true">
-    <path
-      d="M-80 140 C 260 40, 480 440, 860 280 C 1180 145, 1300 420, 1520 290"
-      stroke="rgba(212, 248, 107, 0.14)"
-      stroke-width="46"
-      stroke-linecap="round"
-    />
-    <path
-      d="M-60 560 C 280 650, 520 340, 920 490 C 1180 585, 1320 410, 1520 470"
-      stroke="rgba(47, 163, 119, 0.18)"
-      stroke-width="20"
-      stroke-linecap="round"
-    />
-  </svg>
-
   <div class="crosshair-bar crosshair-bar--dark section-hud" aria-hidden="true">
     <span class="plus">+</span>
     <span class="bar-label"></span>
@@ -51,18 +36,12 @@ const first = SERVICES[0];
             aria-expanded={idx === 0 ? "true" : "false"}
           >
             <span class="service-num">{service.num}</span>
-            <div class="service-title-wrap">
-              <h3>{service.title}</h3>
-              <span class="service-timeline-inline">{service.timeline}</span>
-            </div>
+            <h3>{service.title}</h3>
             <span class="service-arrow" aria-hidden="true">→</span>
           </button>
           <div class="service-panel">
             <div class="service-panel-inner">
               <p class="service-desc">{service.desc}</p>
-              <ul class="service-deliverables">
-                {service.deliverables.map(item => <li>{item}</li>)}
-              </ul>
             </div>
           </div>
         </article>
@@ -70,170 +49,29 @@ const first = SERVICES[0];
     </div>
 
     <div class="service-preview-col">
-      <div class="service-preview-stage" id="service-preview-stage" data-active-scene="0">
-        <div class="sp-glow" aria-hidden="true"></div>
-        <div class="sp-top">
-          <div class="sp-top-left">
-            <span class="sp-live-dot" aria-hidden="true"></span>
-            <span id="sp-num-title">{first.num} · {first.title}</span>
-          </div>
-          <span class="sp-timeline" id="sp-timeline">{first.timeline}</span>
+      <aside class="service-spec-card" id="service-preview-stage" aria-live="polite">
+        <div class="spec-meta">
+          <span id="sp-num">{first.num} / 0{SERVICES.length}</span>
+          <span id="sp-timeline">{first.timeline}</span>
         </div>
 
-        <div class="sp-dots" role="tablist" aria-label="Pilih pratinjau layanan">
-          {SERVICES.map((svc, idx) => (
-            <button
-              type="button"
-              class:list={["sp-dot-btn", { "is-active": idx === 0 }]}
-              data-sp-dot={idx}
-              aria-label={`Pratinjau ${svc.title}`}
-            >
-              {svc.num}
-            </button>
-          ))}
+        <div class="spec-head">
+          <h3 id="sp-title">{first.title}</h3>
+          <p id="sp-desc">{first.desc}</p>
         </div>
 
-        <div class="sp-viewport" aria-hidden="true">
-          <!-- 01: Website perusahaan -->
-          <div class="sp-scene is-active" data-service-scene="0">
-            <div class="bp-card bp-company">
-              <div class="bp-nav">
-                <span class="bp-brand">wujudkan</span>
-                <div class="bp-nav-pills"><i></i><i></i><i></i></div>
-              </div>
-              <div class="bp-hero-block">
-                <div class="bp-bar bp-bar--lg"></div>
-                <div class="bp-bar bp-bar--md"></div>
-                <div class="bp-cta-pill">Mulai Diskusi ↗</div>
-              </div>
-              <div class="bp-spark-wrap">
-                <span>Konversi Kunjungan</span>
-                <svg viewBox="0 0 220 56" fill="none">
-                  <path
-                    class="bp-draw-path"
-                    pathLength="1"
-                    d="M4 46 C42 44, 62 34, 96 36 C130 38, 156 16, 214 10"
-                    stroke="#d4f86b"
-                    stroke-width="2.5"
-                    stroke-linecap="round"
-                  />
-                  <circle cx="214" cy="10" r="4" fill="#d4f86b" />
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          <!-- 02: Website katalog -->
-          <div class="sp-scene" data-service-scene="1">
-            <div class="bp-card bp-catalog">
-              <div class="bp-filters">
-                <span class="is-on">Kayu Solid</span>
-                <span>Meja</span>
-                <span>Ready</span>
-              </div>
-              <div class="bp-catalog-grid">
-                <div class="bp-item">
-                  <svg viewBox="0 0 60 60"><path d="M14 29H46M17 29L13 49M43 29L47 49M21 29L18 13H41L43 29" /></svg>
-                  <span>Kursi Sela</span>
-                </div>
-                <div class="bp-item">
-                  <svg viewBox="0 0 60 60"><path d="M9 23H51V28H9ZM15 28L12 51M45 28L48 51" /></svg>
-                  <span>Meja Ruang</span>
-                </div>
-                <div class="bp-item">
-                  <svg viewBox="0 0 60 60"><path d="M15 9H45V50H15ZM15 23H45M15 37H45" /></svg>
-                  <span>Kabinet 03</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 03: Aplikasi internal -->
-          <div class="sp-scene" data-service-scene="2">
-            <div class="bp-card bp-ops">
-              <div class="bp-lanes">
-                <div class="bp-lane">
-                  <span class="bp-lane-head">Masuk</span>
-                  <div class="bp-ticket"><b>#042</b><span>Bandung</span></div>
-                  <div class="bp-ticket"><b>#043</b><span>Bekasi</span></div>
-                </div>
-                <div class="bp-lane">
-                  <span class="bp-lane-head">Gudang</span>
-                  <div class="bp-ticket is-lime"><b>#040</b><span>Packing</span></div>
-                  <div class="bp-ticket"><b>#041</b><span>QC</span></div>
-                </div>
-                <div class="bp-lane">
-                  <span class="bp-lane-head">Terkirim</span>
-                  <div class="bp-ticket"><b>#038</b><span>Selesai</span></div>
-                  <div class="bp-ticket"><b>#039</b><span>Selesai</span></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 04: Pengembangan SaaS -->
-          <div class="sp-scene" data-service-scene="3">
-            <div class="bp-card bp-saas">
-              <div class="bp-saas-kpis">
-                <div><span>MRR</span><b>+24.8%</b></div>
-                <div><span>Retensi</span><b>96%</b></div>
-              </div>
-              <svg class="bp-saas-chart" viewBox="0 0 240 96" fill="none">
-                <path d="M0 24H240M0 54H240M0 84H240" stroke="rgba(239,241,236,0.1)" stroke-dasharray="3 4" />
-                <path
-                  class="bp-draw-path"
-                  pathLength="1"
-                  d="M6 80 C44 74, 62 56, 98 58 C134 60, 162 28, 232 14"
-                  stroke="#d4f86b"
-                  stroke-width="2.8"
-                  stroke-linecap="round"
-                />
-                <circle cx="232" cy="14" r="4.5" fill="#d4f86b" />
-              </svg>
-            </div>
-          </div>
-
-          <!-- 05: SaaS kustom -->
-          <div class="sp-scene" data-service-scene="4">
-            <div class="bp-card bp-custom">
-              <svg class="bp-flow-svg" viewBox="0 0 300 150" fill="none">
-                <path
-                  d="M84 75 H122 M198 75 H232"
-                  stroke="#d4f86b"
-                  stroke-width="2"
-                  stroke-dasharray="5 5"
-                  class="bp-flow-line"
-                />
-                <rect x="10" y="45" width="74" height="60" rx="12" fill="rgba(239,241,236,0.06)" stroke="rgba(239,241,236,0.22)" />
-                <rect x="114" y="38" width="84" height="74" rx="14" fill="rgba(212,248,107,0.14)" stroke="#d4f86b" />
-                <rect x="218" y="45" width="72" height="60" rx="12" fill="rgba(239,241,236,0.06)" stroke="rgba(239,241,236,0.22)" />
-                <text x="47" y="79" text-anchor="middle" fill="#eff1ec" font-size="10" font-family="monospace">Input Tim</text>
-                <text x="156" y="79" text-anchor="middle" fill="#d4f86b" font-size="10" font-family="monospace">Mesin Aturan</text>
-                <text x="254" y="79" text-anchor="middle" fill="#eff1ec" font-size="10" font-family="monospace">API</text>
-              </svg>
-            </div>
-          </div>
-
-          <!-- 06: Upgrade & redesign -->
-          <div class="sp-scene" data-service-scene="5">
-            <div class="bp-card bp-redesign">
-              <div class="bp-compare-row">
-                <span>Lama</span>
-                <div class="bp-meter"><i style="width:48%; background:rgba(239,241,236,0.28)"></i></div>
-                <b>48</b>
-              </div>
-              <div class="bp-compare-row is-after">
-                <span>Baru</span>
-                <div class="bp-meter"><i style="width:99%; background:#d4f86b"></i></div>
-                <b>99</b>
-              </div>
-              <div class="bp-redesign-note">Muat lebih cepat · Tampilan terstruktur · Siap konversi</div>
-            </div>
-          </div>
+        <div class="spec-block">
+          <span class="spec-label">Ruang lingkup</span>
+          <ul class="spec-list" id="sp-deliverables">
+            {first.deliverables.map(item => <li>{item}</li>)}
+          </ul>
         </div>
 
-        <div class="sp-bottom">
-          <span class="sp-impact" id="sp-impact">{first.impact}</span>
+        <div class="spec-footer">
+          <div class="spec-impact-wrap">
+            <span class="spec-label">Fokus hasil</span>
+            <strong id="sp-impact">{first.impact}</strong>
+          </div>
           <button
             type="button"
             class="pill pill--lime"
@@ -242,10 +80,10 @@ const first = SERVICES[0];
             data-preset={first.title}
           >
             <span class="pill-dot" aria-hidden="true"></span>
-            <span id="sp-cta-label">Diskusikan {first.title} ↗</span>
+            <span id="sp-cta-label">Diskusikan ↗</span>
           </button>
         </div>
-      </div>
+      </aside>
     </div>
   </div>
 </section>
