@@ -1,6 +1,7 @@
 const clamp = (v: number, min = 0, max = 1) => Math.max(min, Math.min(max, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fixed = (v: number) => v.toFixed(1);
+const flightDuration = 630;
 const smooth = (from: number, to: number, value: number) => {
   const t = clamp((value - from) / (to - from));
   return t * t * (3 - 2 * t);
@@ -69,11 +70,8 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
   let lastScrollY = -1;
   let lastBoilTick = -1;
   let lastWakeTick = -1;
-  let scrollDirection = 1;
   let trailVisible = false;
-  let smoothFlightP = 0;
-  let activeFlightTo = -1;
-  let useLocalOrigin = false;
+  let flight: { from: number; to: number; startedAt: number; localOrigin: boolean } | null = null;
   let stampTimeout = 0;
 
   const burst: BurstState = {
@@ -255,8 +253,7 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     }
   }
 
-  function clear() {
-    window.removeEventListener("resize", onResize);
+  function resetJourney() {
     window.clearTimeout(stampTimeout);
     doc.classList.remove("has-morph-journey");
     blob.hidden = true;
@@ -267,6 +264,13 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     }
     currentStation = 0;
     lastLanded = 0;
+    lastScrollY = -1;
+    flight = null;
+  }
+
+  function clear() {
+    window.removeEventListener("resize", onResize);
+    resetJourney();
   }
 
   function getSlotProgress(slotIdx: number, sy: number, vh: number): number {
@@ -292,93 +296,89 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
   }
 
   function render(now: number) {
-    if (
-      reducedMotion.matches ||
-      doc.hasAttribute("data-brand-splash") ||
-      menuToggle?.getAttribute("aria-expanded") === "true" ||
-      document.querySelector("dialog[open]")
-    ) {
-      if (doc.classList.contains("has-morph-journey")) {
-        blob.hidden = true;
-        hideTrail();
-        hideBurst();
-      }
+    if (reducedMotion.matches) {
+      if (doc.classList.contains("has-morph-journey")) resetJourney();
+      return;
+    }
+
+    if (doc.hasAttribute("data-brand-splash") ||
+        menuToggle?.getAttribute("aria-expanded") === "true" ||
+        document.querySelector("dialog[open]")) {
+      blob.hidden = true;
+      hideTrail();
+      hideBurst();
       return;
     }
 
     if (!doc.classList.contains("has-morph-journey")) {
       doc.classList.add("has-morph-journey");
-      for (let i = 0; i < slots.length; i++) slots[i].classList.add("is-hollow");
+      for (const slot of slots) slot.classList.add("is-hollow");
       geomDirty = true;
     }
 
     if (geomDirty) measureAll();
-
-    // Update active splash burst (cheap early-exit if frame unchanged)
     renderBurst(now);
 
     const sy = window.scrollY;
-    // Fast idle exit: if user isn't scrolling and ink is landed (not mid-air), skip all work!
-    if (sy === lastScrollY && currentStation >= 0 && !burst.active) {
-      return;
-    }
-    if (lastScrollY >= 0 && Math.abs(sy - lastScrollY) >= .2) {
-      const nextDirection = sy > lastScrollY ? 1 : -1;
-      if (nextDirection !== scrollDirection) lastWakeTick = -1;
-      scrollDirection = nextDirection;
-    }
-    lastScrollY = sy;
-
     const vh = window.innerHeight;
     const vw = window.innerWidth;
+    if (sy === lastScrollY && !flight && !burst.active) return;
+    lastScrollY = sy;
 
-    let landedIdx = 0;
-    let flightFrom = -1;
-    let flightTo = -1;
-    let rawProgress = 0;
-
-    for (let i = slots.length - 1; i >= 0; i--) {
-      const p = getSlotProgress(i, sy, vh);
-      if (p >= 0.97) {
-        landedIdx = i + 1;
-        break;
-      }
-      if (p > 0.03) {
-        landedIdx = -1;
-        flightFrom = i;
-        flightTo = i + 1;
-        rawProgress = p;
-        break;
+    if (flight) {
+      const target = getStationRect(flight.to, sy);
+      const offscreen = target.top + target.h < 0 || target.top > vh;
+      if (now - flight.startedAt >= flightDuration || offscreen) {
+        applyStationClasses(flight.to, sy, now);
+        flight = null;
+        blob.hidden = true;
+        hideTrail();
       }
     }
 
-    applyStationClasses(landedIdx, sy, now);
+    if (!flight) {
+      // Scroll selects a station. Once launched, the clock owns the entire leap.
+      let next = 0;
+      for (let index = slots.length - 1; index >= 0; index--) {
+        const threshold = index + 1 === currentStation ? .23 : .37;
+        if (getSlotProgress(index, sy, vh) >= threshold) {
+          next = index + 1;
+          break;
+        }
+      }
+      if (currentStation === next) return;
 
-    if (landedIdx >= 0 || flightFrom < 0 || flightTo < 0) {
-      if (!blob.hidden) blob.hidden = true;
-      activeFlightTo = -1;
-      hideTrail();
-      return;
+      const source = getStationRect(currentStation, sy);
+      const target = getStationRect(next, sy);
+      const sourceX = source.left + source.w * .5;
+      const sourceY = source.top + source.h * .5;
+      const targetX = target.left + target.w * .5;
+      const targetY = target.top + target.h * .5;
+      if (target.top + target.h < 0 || target.top > vh) {
+        applyStationClasses(next, sy, now);
+        return;
+      }
+
+      flight = {
+        from: currentStation,
+        to: next,
+        startedAt: now,
+        localOrigin: sourceY < 68 || sourceY > vh - 30 ||
+          Math.hypot(sourceX - targetX, sourceY - targetY) > Math.min(vh * .42, 330)
+      };
+      applyStationClasses(-1, sy, now);
+      lastWakeTick = -1;
+      lastBoilTick = -1;
     }
 
-    // Smooth 60fps trajectory coupled with crisp stop-motion shape boil & ink droplets!
+    const {from: flightFrom, to: flightTo, startedAt, localOrigin: useLocalOrigin} = flight;
+    const p = smooth(0, flightDuration, now - startedAt);
     const fromRaw = getStationRect(flightFrom, sy);
     const toRaw = getStationRect(flightTo, sy);
     const sourceX = fromRaw.left + fromRaw.w * .5;
     const sourceY = fromRaw.top + fromRaw.h * .5;
     const toCx = clamp(toRaw.left + toRaw.w * .5, 14, vw - 14);
-    const toCy = clamp(toRaw.top + toRaw.h * .5, 74, vh - 18);
-    if (activeFlightTo !== flightTo) {
-      useLocalOrigin = sourceY < 68 || sourceY > vh - 30 ||
-        Math.hypot(sourceX - toCx, sourceY - toCy) > Math.min(vh * .42, 330);
-      activeFlightTo = flightTo;
-      lastWakeTick = -1;
-      lastBoilTick = -1;
-      smoothFlightP = rawProgress;
-    } else {
-      smoothFlightP = mix(smoothFlightP, rawProgress, 0.32);
-    }
-    const p = clamp(smoothFlightP);
+    const toCy = clamp(toRaw.top + toRaw.h * .5, 18, vh - 18);
 
     // When sections are far apart, compose the leap near its next target.
     const sideDir = toCx > vw * .53 ? -1 : 1;
@@ -398,8 +398,8 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     };
 
     const pos = arcPoint(p);
-    const ahead = arcPoint(p + .035 * scrollDirection);
-    const behind = arcPoint(p - .035 * scrollDirection);
+    const ahead = arcPoint(p + .035);
+    const behind = arcPoint(p - .035);
     const heading = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
     const angle = heading * 180 / Math.PI;
     const nx = -Math.sin(heading);
@@ -408,7 +408,7 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     const swell = Math.sin(Math.PI * p);
     const departure = smooth(.015, .27, p);
     const landing = smooth(.72, .97, p);
-    const kind = slots[flightTo - 1].dataset.morphSlot;
+    const kind = stations[flightTo].dataset.morphSlot;
     const coreW = kind === "card" || kind === "layer" ? 74 : 53;
     const coreH = kind === "card" ? 61 : 45;
     const width = mix(mix(useLocalOrigin ? 12 : fromRaw.w, coreW, departure), toRaw.w, landing);
@@ -438,7 +438,7 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     if (wakeTick === lastWakeTick) return;
     lastWakeTick = wakeTick;
 
-    const along = (delay: number) => arcPoint(p - delay * scrollDirection);
+    const along = (delay: number) => arcPoint(p - delay);
     const middle = along(.065);
     const tail = along(.138);
     const side = Math.min(21, height * .35);
@@ -457,7 +457,7 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
 
     trailDrops.forEach((drop, index) => {
       const lag = .157 + index * .025;
-      const t = p - lag * scrollDirection;
+      const t = p - lag;
       if (t <= 0 || t >= 1) {
         drop.style.opacity = "0";
         return;
