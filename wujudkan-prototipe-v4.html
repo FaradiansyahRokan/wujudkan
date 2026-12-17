@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wujudkan — Coba solusi untuk bisnismu</title>
+<style>
+:root{--paper:#f4f6f0;--ink:#102720;--mint:#d9ebe1;--lime:#d9f779;--line:#789187;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font-family:Arial,sans-serif}
+button,a,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid #365bce;outline-offset:3px}
+header{display:flex;align-items:center;gap:2rem;padding:1rem clamp(1rem,3vw,3rem);border-bottom:1px solid var(--ink)}
+header a{text-decoration:none;font-weight:bold}
+.brand{font-weight:900;font-size:clamp(1.35rem,3vw,2.6rem);letter-spacing:-.08em}
+.brand::after{content:"";display:inline-block;width:.3em;height:.3em;background:#a7d940;box-shadow:.28em -.28em #a7d940;margin:0 .65em .02em .3em}
+header button{margin-left:auto}
+.plain{background:transparent;border:0;padding:.4rem 0;font-weight:800}
+main{display:grid;grid-template-columns:minmax(285px,30%) minmax(0,1fr);flex:1}
+aside{padding:clamp(1.3rem,3vw,3rem);border-right:1px solid var(--ink)}
+h1{font-size:clamp(2.55rem,4.5vw,5.8rem);line-height:.93;letter-spacing:-.077em;margin:0 0 1.2rem;max-width:9ch}
+aside p{font-size:clamp(1rem,1.4vw,1.35rem);max-width:32ch;line-height:1.38;margin:0 0 1.7rem}
+.goals{border-bottom:1px solid var(--line)}
+.goal{border:0;border-top:1px solid var(--line);display:flex;justify-content:space-between;text-align:left;align-items:center;gap:.7rem;width:100%;background:transparent;padding:.75rem .7rem;font-weight:750;font-size:clamp(.95rem,1.35vw,1.3rem);position:relative}
+.goal[aria-pressed=true]{background:var(--lime)}
+.goal[aria-pressed=true]::after{content:"";position:absolute;left:100%;width:clamp(1.3rem,3vw,3rem);height:3px;background:#a8d331;pointer-events:none}
+.stage{padding:clamp(1.25rem,3vw,3rem);min-width:0;background-color:var(--mint);background-image:linear-gradient(#244b3910 1px,transparent 1px),linear-gradient(90deg,#244b3910 1px,transparent 1px);background-size:29px 29px}
+.eyebrow,.brief-value,.filters,.status{font-family:var(--mono);font-size:.92rem}
+.eyebrow{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.1rem}
+h2{font-size:clamp(2.7rem,8vw,8rem);line-height:.91;letter-spacing:-.1em;margin:0;font-weight:900;overflow-wrap:break-word}
+.title-line{display:flex;align-items:end;justify-content:space-between;gap:.75rem;margin:0 0 1.4rem;flex-wrap:wrap}
+.dark,.lime{border:1px solid var(--ink);padding:.65rem .85rem;font-family:var(--mono);font-weight:bold}
+.dark{background:var(--ink);color:var(--paper)}
+.lime{background:var(--lime);color:var(--ink)}
+.filters{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .8rem}
+.filter{background:transparent;border:1px solid transparent;padding:.35rem .65rem}
+.filter[aria-pressed=true]{background:var(--lime);border-color:var(--ink)}
+.board{display:grid;grid-template-columns:1.1fr 1fr;border:1px solid var(--ink);background:var(--paper);min-height:16rem}
+.list{border-right:1px solid var(--ink)}
+.row{width:100%;display:flex;justify-content:space-between;text-align:left;align-items:center;gap:.65rem;padding:1rem;border:0;border-bottom:1px solid var(--line);background:transparent}
+.row[aria-pressed=true]{background:var(--lime)}
+.row strong{font-size:clamp(1rem,1.6vw,1.5rem)}
+.status{font-size:.75rem;white-space:nowrap}
+.detail{padding:1.2rem;background:#e7fac5;display:flex;align-items:flex-start;flex-direction:column}
+.detail h3{font-size:clamp(1.4rem,2.8vw,2.9rem);letter-spacing:-.055em;margin:0}
+.detail p,.hint{line-height:1.45}
+.detail button{margin-top:auto}
+.hint{margin-bottom:0}
+footer{background:var(--ink);color:var(--paper);display:flex;gap:1rem;align-items:center;padding:.85rem clamp(1rem,3vw,3rem);position:relative}
+footer::before{content:"";flex:1;height:3px;background:var(--lime);order:1}
+footer button{order:2}
+dialog{border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:1.5rem;width:min(34rem,calc(100% - 2rem))}
+dialog::backdrop{background:#10272091}
+dialog h2{font-size:2.35rem;letter-spacing:-.06em}
+dialog textarea{display:block;width:100%;min-height:8rem;resize:vertical;margin:.45rem 0 1rem;padding:.6rem;background:white;border:1px solid var(--line)}
+.dialog-buttons{display:flex;flex-wrap:wrap;gap:.75rem}
+#copy-status{min-height:1.4em;margin-bottom:0}
+@media(max-width:760px){header{gap:.75rem;flex-wrap:wrap}header a{font-size:.85rem}header button{font-size:.85rem}main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--ink)}h1{max-width:13ch}.goal[aria-pressed=true]::after{display:none}.stage{min-height:0}.board{grid-template-columns:1fr}.list{border-right:0}.detail{min-height:12rem}footer{flex-wrap:wrap}footer::before{min-width:1rem}.eyebrow{font-size:.76rem}}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">wujudkan</span>
+  <a href="#layanan">Layanan</a>
+  <a href="#portofolio">Portofolio</a>
+  <button type="button" class="plain" data-brief>Diskusi proyek ↗</button>
+</header>
+<main>
+  <aside id="layanan">
+    <h1>Apa yang mau kamu bereskan?</h1>
+    <p>Kami bikin website, aplikasi internal, dan SaaS untuk bisnis.</p>
+    <div id="goals" class="goals" role="group" aria-label="Tujuan bisnis"></div>
+  </aside>
+  <section id="portofolio" class="stage" aria-label="Demo portofolio konsep"></section>
+</main>
+<footer>
+  <strong>Brief awal</strong>
+  <span id="brief-value" class="brief-value" aria-live="polite"></span>
+  <button type="button" class="lime" data-brief>Bawa ke diskusi ↗</button>
+</footer>
+<dialog id="brief">
+  <h2>Brief awal</h2>
+  <p id="brief-summary"></p>
+  <label for="notes">Ceritakan kebutuhan bisnismu</label>
+  <textarea id="notes" placeholder="Proses apa yang ingin kamu mudahkan?"></textarea>
+  <div class="dialog-buttons">
+    <button type="button" class="dark" id="copy">Salin brief</button>
+    <form method="dialog"><button class="plain">Tutup</button></form>
+  </div>
+  <p id="copy-status" role="status"></p>
+</dialog>
+<script>
+const scenarios = [
+  {goal:"Kenalkan perusahaan", service:"Website perusahaan", title:"Profil.", tabs:["Semua","Profil","Kontak"], hint:"Jelajahi halaman yang dibutuhkan calon pelanggan.", rows:[{name:"Tentang kami", status:"Profil", description:"Perkenalkan bisnis, tim, dan cara kerja dalam satu halaman."},{name:"Hubungi tim", status:"Kontak", description:"Tempatkan kontak dan lokasi di halaman yang mudah ditemukan."}]},
+  {goal:"Rapikan katalog produk", service:"Website katalog", title:"Katalog.", tabs:["Semua","Kursi","Meja"], hint:"Pilih kategori, lalu buka detail produk.", rows:[{name:"Kursi Sela", status:"Kursi", description:"Kursi kayu dengan dudukan rotan dan dua pilihan finishing."},{name:"Meja Aruna", status:"Meja", description:"Meja kerja dengan dua pilihan ukuran."}]},
+  {goal:"Rapikan kerja tim", service:"Aplikasi internal", title:"Pesanan.", tabs:["Semua","Diproses","Selesai"], hint:"Coba tambah pesanan atau tandai satu pesanan selesai.", rows:[{name:"Rak Nusa", status:"Diproses", description:"2 unit · Finishing doff, warna hijau."},{name:"Kursi Sela", status:"Diproses", description:"4 unit · Finishing natural."},{name:"Meja Aruna", status:"Selesai", description:"1 unit · Panjang 140 cm."}]},
+  {goal:"Bangun produk SaaS", service:"Pengembangan SaaS", title:"Langganan.", tabs:["Semua","Aktif","Uji coba"], hint:"Lihat bagaimana tim memantau paket dan langganan pelanggan.", rows:[{name:"Paket Tim", status:"Aktif", description:"Langganan bulanan untuk tim dengan lima anggota."},{name:"Paket Studio", status:"Uji coba", description:"Akses fitur Studio selama 14 hari."}]},
+  {goal:"Sesuaikan SaaS", service:"SaaS kustom", title:"Akses.", tabs:["Semua","Admin","Anggota"], hint:"Bandingkan hak akses untuk kebutuhan produk yang berbeda.", rows:[{name:"Pengelola cabang", status:"Admin", description:"Kelola anggota dan lihat laporan untuk cabang sendiri."},{name:"Staf operasional", status:"Anggota", description:"Lihat dan perbarui data pesanan yang ditugaskan."}]},
+  {goal:"Upgrade website", service:"Upgrade & redesign", title:"Navigasi.", tabs:["Semua","Sebelum","Sesudah"], hint:"Bandingkan alur untuk menemukan informasi produk.", rows:[{name:"Sebelum", status:"Sebelum", description:"Pengunjung membuka menu Layanan, lalu Profil, lalu mengunduh katalog."},{name:"Sesudah", status:"Sesudah", description:"Tautan Produk langsung membuka katalog yang bisa difilter."}]}
+];
+const goals = document.querySelector("#goals");
+const stage = document.querySelector("#portofolio");
+const briefValue = document.querySelector("#brief-value");
+const dialog = document.querySelector("#brief");
+const notes = document.querySelector("#notes");
+const feedback = document.querySelector("#copy-status");
+const orders = scenarios[2].rows;
+let current = 2;
+let filter = "Semua";
+let selected = orders[0];
+let actionCount = 0;
+
+function button(label, className, onClick, pressed) {
+  const control = document.createElement("button");
+  control.type = "button";
+  control.className = className;
+  control.textContent = label;
+  if (pressed !== undefined) control.setAttribute("aria-pressed", pressed);
+  control.addEventListener("click", onClick);
+  return control;
+}
+
+scenarios.forEach((scenario, index) => {
+  goals.append(button(scenario.goal + " ↗", "goal", () => {
+    current = index;
+    filter = "Semua";
+    selected = scenario.rows[0];
+    render();
+  }, index === current));
+});
+
+function render(focusSelector) {
+  const scenario = scenarios[current];
+  [...goals.children].forEach((goal, index) => goal.setAttribute("aria-pressed", index === current));
+  briefValue.textContent = scenario.service;
+  stage.innerHTML = '<p class="eyebrow"><span>Demo portofolio</span><span id="service"></span></p><div class="title-line"><h2></h2></div><div class="filters" role="group" aria-label="Filter demo"></div><div class="board"><div class="list" role="group" aria-label="Daftar contoh"></div><div class="detail"></div></div><p class="hint"></p>';
+  stage.querySelector("#service").textContent = scenario.service;
+  stage.querySelector("h2").textContent = scenario.title;
+  stage.querySelector(".hint").textContent = scenario.hint;
+
+  if (current === 2) {
+    const add = button("+ Pesanan baru", "dark", () => {
+      actionCount += 1;
+      selected = {name:"Pesanan demo " + actionCount, status:"Diproses", description:"1 unit · Pesanan contoh yang baru ditambahkan."};
+      orders.unshift(selected);
+      filter = "Semua";
+      render(".row[aria-pressed=true]");
+    });
+    stage.querySelector(".title-line").append(add);
+  }
+
+  const visible = scenario.rows.filter(row => filter === "Semua" || row.status === filter);
+  if (!visible.includes(selected)) selected = visible[0];
+  const filters = stage.querySelector(".filters");
+  scenario.tabs.forEach(tab => filters.append(button(tab, "filter", () => {
+    filter = tab;
+    render(".filter[aria-pressed=true]");
+  }, filter === tab)));
+
+  const list = stage.querySelector(".list");
+  visible.forEach(row => {
+    const control = button("", "row", () => {
+      selected = row;
+      render(".row[aria-pressed=true]");
+    }, row === selected);
+    const name = document.createElement("strong");
+    name.textContent = row.name;
+    const status = document.createElement("span");
+    status.className = "status";
+    status.textContent = row.status;
+    control.append(name, status);
+    list.append(control);
+  });
+
+  const detail = stage.querySelector(".detail");
+  const detailTitle = document.createElement("h3");
+  detailTitle.textContent = selected?.name || "Belum ada hasil";
+  detail.append(detailTitle);
+  if (selected) {
+    const description = document.createElement("p");
+    description.textContent = selected.description;
+    detail.append(description);
+    if (current === 2 && selected.status === "Diproses") {
+      detail.append(button("Tandai selesai", "dark", () => {
+        selected.status = "Selesai";
+        filter = "Selesai";
+        render(".row[aria-pressed=true]");
+      }));
+    }
+  }
+  if (focusSelector) stage.querySelector(focusSelector)?.focus();
+}
+
+document.querySelectorAll("[data-brief]").forEach(control => control.addEventListener("click", () => {
+  document.querySelector("#brief-summary").textContent = scenarios[current].goal + " · " + scenarios[current].service;
+  feedback.textContent = "";
+  dialog.showModal();
+}));
+document.querySelector("#copy").addEventListener("click", async () => {
+  const scenario = scenarios[current];
+  const summary = ["Brief awal Wujudkan", "Tujuan: " + scenario.goal, "Layanan: " + scenario.service, notes.value.trim()].filter(Boolean).join("\n");
+  try {
+    await navigator.clipboard.writeText(summary);
+    feedback.textContent = "Brief disalin.";
+  } catch {
+    notes.value = summary;
+    notes.select();
+    feedback.textContent = "Tekan Ctrl+C atau ⌘C untuk menyalin brief.";
+  }
+});
+render();
+</script>
+</body>
+</html>

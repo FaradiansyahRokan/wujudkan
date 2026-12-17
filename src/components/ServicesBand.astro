@@ -1,0 +1,62 @@
+---
+import { PILLARS, SERVICES } from "../data/studio";
+---
+
+<section class="dark-band" id="layanan" data-dark-section aria-labelledby="services-heading">
+  <div class="services-head" data-reveal>
+    <div>
+      <div class="section-kicker">Kapabilitas</div>
+      <h2 class="display-h2" id="services-heading">
+        <span class="mask-line"><span>Apa yang mau</span></span>
+        <span class="mask-line"><span>kamu wujudkan?</span></span>
+      </h2>
+    </div>
+    <p>
+      Mulai dari kehadiran digital yang berkarakter hingga sistem internal dan produk SaaS kustom
+      yang tumbuh bersama timmu.
+    </p>
+  </div>
+
+  <div class="service-rows">
+    {SERVICES.map(service => (
+      <article class="service-row">
+        <span class="service-num">{service.num}</span>
+        <h3>{service.title}</h3>
+        <p>{service.desc}</p>
+        <button
+          type="button"
+          class="service-arrow"
+          data-open-brief
+          data-preset={service.title}
+          aria-label={`Pilih layanan ${service.title}`}
+        >
+          ↗
+        </button>
+      </article>
+    ))}
+  </div>
+
+  <div class="pillars">
+    {PILLARS.map(pillar => (
+      <div class="pillar-card">
+        <span>{pillar.kicker}</span>
+        <h3>{pillar.title}</h3>
+        <p>{pillar.desc}</p>
+      </div>
+    ))}
+  </div>
+</section>
+
+<section class="cta-section" data-dark-section aria-labelledby="cta-heading">
+  <div class="cta-card">
+    <div class="section-kicker" style="color:var(--lime)">Mari Berkolaborasi</div>
+    <h2 id="cta-heading">Ada ide besar untuk bisnismu?</h2>
+    <p>
+      Ceritakan gambaran singkat proyekmu. Kami bantu petakan arah desain, estimasi waktu, dan
+      langkah awal yang paling masuk akal.
+    </p>
+    <button type="button" class="pill pill--lime" data-open-brief>
+      <span class="pill-dot" aria-hidden="true"></span>Tulis Brief Awal ↗
+    </button>
+  </div>
+</section>
