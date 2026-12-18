@@ -39,6 +39,66 @@ function addWash(stage: HTMLElement) {
   return wash;
 }
 
+function flightSheetPath(w: number, h: number, bend: number, lean: number, phase = 0.5): string {
+  const r = Math.min(22, w * 0.06, h * 0.06);
+  const padY = Math.min(42, h * 0.14) * bend;
+  const padX = Math.min(28, w * 0.08) * bend;
+  const topL = padY * (lean > 0 ? 1.1 : 0.45);
+  const topR = padY * (lean < 0 ? 1.1 : 0.45);
+  const botR = h - padY * (lean < 0 ? 0.5 : 1.1);
+  const botL = h - padY * (lean > 0 ? 0.5 : 1.1);
+  const corners = [
+    [0, topL],
+    [w, topR],
+    [w, botR],
+    [0, botL]
+  ];
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  const f = (n: number) => n.toFixed(1);
+  const pt = (x: number, y: number) => `${f(x)} ${f(y)}`;
+  const inset = (a: number[], b: number[]) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const frac = Math.min(0.2, r / Math.max(1, len));
+    return [mix(a[0], b[0], frac), mix(a[1], b[1], frac)] as const;
+  };
+
+  const waveAmp = Math.min(34, h * 0.12) * bend;
+  const crest = 1.0 - phase * 0.85;
+  const path = [`M ${pt(...inset(corners[0], corners[1]))}`];
+  for (let edge = 0; edge < 4; edge++) {
+    const from = corners[edge];
+    const to = corners[(edge + 1) % 4];
+    const start = inset(from, to);
+    const end = inset(to, from);
+    const segs = edge % 2 === 0 ? 4 : 2;
+    const samples = Array.from({ length: segs + 1 }, (_, step) => {
+      const t = step / segs;
+      const env = Math.sin(Math.PI * t);
+      const across = edge === 0 ? t : edge === 2 ? 1 - t : t;
+      const dist = across - crest;
+      const wave = Math.sin(dist * 11) * Math.exp(-dist * dist * 6);
+      const hx = edge === 1 ? padX * lean * env : edge === 3 ? -padX * lean * 0.75 * env : 0;
+      const vy = edge === 0
+        ? (-padY * 0.7 + waveAmp * wave) * env
+        : edge === 2
+          ? (padY * 0.72 + waveAmp * wave) * env
+          : 0;
+      return [mix(start[0], end[0], t) + hx, mix(start[1], end[1], t) + vy];
+    });
+    for (let i = 0; i < samples.length - 1; i++) {
+      const a = samples[i];
+      const b = samples[i + 1];
+      const prev = samples[Math.max(0, i - 1)];
+      const next = samples[Math.min(samples.length - 1, i + 2)];
+      const c1 = pt(a[0] + (b[0] - prev[0]) / 6, a[1] + (b[1] - prev[1]) / 6);
+      const c2 = pt(b[0] - (next[0] - a[0]) / 6, b[1] - (next[1] - a[1]) / 6);
+      path.push(`C ${c1}, ${c2}, ${pt(b[0], b[1])}`);
+    }
+    path.push(`Q ${pt(to[0], to[1])}, ${pt(...inset(to, corners[(edge + 2) % 4]))}`);
+  }
+  return path.join(" ") + " Z";
+}
+
 function addProjectFlight(stage: HTMLElement, media: HTMLElement, accent: string) {
   const rect = media.getBoundingClientRect();
   if (rect.width < 1 || rect.height < 1) return null;
@@ -62,6 +122,7 @@ function addProjectFlight(stage: HTMLElement, media: HTMLElement, accent: string
 
   const face = media.cloneNode(true) as HTMLElement;
   face.classList.add("pt-face");
+  face.style.clipPath = "";
   face.querySelector(".project-sheen")?.remove();
   face.querySelectorAll("[data-morph-slot]").forEach(slot => {
     slot.removeAttribute("data-morph-slot");
@@ -73,6 +134,9 @@ function addProjectFlight(stage: HTMLElement, media: HTMLElement, accent: string
     img.src = sourceImages[index].currentSrc || sourceImages[index].src;
     img.loading = "eager";
   });
+  const sheen = document.createElement("div");
+  sheen.className = "pt-wave-sheen";
+  face.append(sheen);
   stack.append(face);
   flight.append(stack);
   stage.append(flight);
@@ -87,16 +151,31 @@ function addProjectFlight(stage: HTMLElement, media: HTMLElement, accent: string
   ];
   const depth = [
     { transform: "rotateX(0deg) rotateY(0deg)" },
-    { transform: `rotateX(7deg) rotateY(${lean * -13}deg)`, offset: 0.46 },
+    { transform: `rotateX(14deg) rotateY(${lean * -18}deg)`, offset: 0.44 },
     { transform: "rotateX(0deg) rotateY(0deg)" }
   ];
-  return { flight, stack, move, depth };
+  const flatPath = `path("${flightSheetPath(rect.width, rect.height, 0, lean, 0)}")`;
+  const wavePathA = `path("${flightSheetPath(rect.width, rect.height, 1, lean, 0.3)}")`;
+  const wavePathB = `path("${flightSheetPath(rect.width, rect.height, 0.85, lean, 0.72)}")`;
+  const curve = [
+    { clipPath: flatPath },
+    { clipPath: wavePathA, offset: 0.34 },
+    { clipPath: wavePathB, offset: 0.68 },
+    { clipPath: flatPath }
+  ];
+  return { flight, stack, face, sheen, move, depth, curve };
 }
 
 function animateFlight(flight: NonNullable<ReturnType<typeof addProjectFlight>>, direction: PlaybackDirection) {
   return Promise.all([
     play(flight.flight, flight.move, duration, easing, direction),
     play(flight.stack, flight.depth, duration, "ease-in-out", direction),
+    play(flight.face, flight.curve, duration, "ease-in-out", direction),
+    play(flight.sheen, [
+      { opacity: 0, transform: "translate3d(-65%, 0, 0) skewX(-14deg)" },
+      { opacity: 0.72, transform: "translate3d(0%, 0, 0) skewX(-10deg)", offset: 0.46 },
+      { opacity: 0, transform: "translate3d(70%, 0, 0) skewX(-14deg)" }
+    ], duration, "ease-in-out", direction),
     ...Array.from(flight.stack.querySelectorAll<HTMLElement>(".pt-sheet"), (sheet, index) =>
       play(sheet, [
         { transform: "translate3d(0, 0, -1px)", opacity: 0 },

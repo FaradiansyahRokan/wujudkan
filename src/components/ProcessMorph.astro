@@ -1,7 +1,5 @@
 ---
 import SectionRibbon from "./SectionRibbon.astro";
-import { Image } from "astro:assets";
-import preview from "../assets/karya/rona-sela/beranda.webp";
 import { MORPH_STORIES } from "../data/studio";
 ---
 
@@ -58,14 +56,101 @@ import { MORPH_STORIES } from "../data/studio";
         <div class="morph-frame" id="morph-frame">
           <canvas id="morph-canvas"></canvas>
           <div class="morph-preview" aria-hidden="true">
-            <Image
-              src={preview}
-              alt=""
-              widths={[480, 880, 1440, 1920]}
-              sizes="(max-width: 960px) 92vw, 90vw"
-              quality={88}
-            />
-            <canvas class="morph-refraction"></canvas>
+            <div class="wf-canvas">
+              <div class="wf-topbar">
+                <span class="wf-status"><i></i>ALUR KERJA</span>
+                <span class="wf-meta">DARI BRIEF SAMPAI RILIS</span>
+              </div>
+
+              <div class="wf-stage" id="wf-stage">
+                <svg class="wf-wires" id="wf-wires" viewBox="0 0 1000 420" aria-hidden="true">
+                  <path class="wf-wire" data-wf-edge="brief:prioritas" />
+                  <path class="wf-wire" data-wf-edge="brief:ujicoba" />
+                  <path class="wf-wire" data-wf-edge="prioritas:produksi" />
+                  <path class="wf-wire" data-wf-edge="ujicoba:produksi" />
+                  <path class="wf-wire" data-wf-edge="produksi:live" />
+                  <path class="wf-wire" data-wf-edge="produksi:milikmu" />
+
+                  <path class="wf-pulse wf-pulse--s1" pathLength="100" data-wf-edge="brief:prioritas" />
+                  <path class="wf-pulse wf-pulse--s1b" pathLength="100" data-wf-edge="brief:ujicoba" />
+                  <path class="wf-pulse wf-pulse--s2" pathLength="100" data-wf-edge="prioritas:produksi" />
+                  <path class="wf-pulse wf-pulse--s2b" pathLength="100" data-wf-edge="ujicoba:produksi" />
+                  <path class="wf-pulse wf-pulse--s3" pathLength="100" data-wf-edge="produksi:live" />
+                  <path class="wf-pulse wf-pulse--s3b" pathLength="100" data-wf-edge="produksi:milikmu" />
+                </svg>
+
+                <!-- Col 1: Trigger -->
+                <div class="wf-col">
+                  <div class="wf-node wf-node--trigger" data-wf-node="brief">
+                    <span class="wf-badge">01</span>
+                    <div class="wf-body">
+                      <strong>Brief Awal</strong>
+                      <small>Masalah &amp; target</small>
+                    </div>
+                    <i class="wf-port wf-port--out"></i>
+                  </div>
+                </div>
+
+                <!-- Col 2: Parallel Branches -->
+                <div class="wf-col">
+                  <div class="wf-node" data-wf-node="prioritas">
+                    <i class="wf-port wf-port--in"></i>
+                    <span class="wf-badge">02</span>
+                    <div class="wf-body">
+                      <strong>Prioritas</strong>
+                      <small>Alur &amp; estimasi jelas</small>
+                    </div>
+                    <i class="wf-port wf-port--out"></i>
+                  </div>
+                  <div class="wf-node" data-wf-node="ujicoba">
+                    <i class="wf-port wf-port--in"></i>
+                    <span class="wf-badge">02</span>
+                    <div class="wf-body">
+                      <strong>Uji Coba</strong>
+                      <small>Prototipe sebelum kode</small>
+                    </div>
+                    <i class="wf-port wf-port--out"></i>
+                  </div>
+                </div>
+
+                <!-- Col 3: Convergence -->
+                <div class="wf-col">
+                  <div class="wf-node" data-wf-node="produksi">
+                    <i class="wf-port wf-port--in"></i>
+                    <span class="wf-badge">03</span>
+                    <div class="wf-body">
+                      <strong>Produksi</strong>
+                      <small>Preview tiap minggu</small>
+                    </div>
+                    <i class="wf-port wf-port--out"></i>
+                  </div>
+                </div>
+
+                <!-- Col 4: Outputs -->
+                <div class="wf-col">
+                  <div class="wf-node" data-wf-node="live">
+                    <i class="wf-port wf-port--in"></i>
+                    <span class="wf-badge">✓</span>
+                    <div class="wf-body">
+                      <strong>Siap Dipakai</strong>
+                      <small>Cepat &amp; terukur</small>
+                    </div>
+                  </div>
+                  <div class="wf-node wf-node--accent" data-wf-node="milikmu">
+                    <i class="wf-port wf-port--in"></i>
+                    <span class="wf-badge">↗</span>
+                    <div class="wf-body">
+                      <strong>100% Milikmu</strong>
+                      <small>Kode &amp; panduan tim</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <svg class="wf-fold-sheen" id="wf-fold-sheen" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path class="wf-sheen-bias" id="wf-sheen-bias" />
+                <path class="wf-sheen-main" id="wf-sheen-main" />
+              </svg>
+            </div>
           </div>
           <button type="button" class="morph-preview-button pill pill--light" id="morph-preview-button">
             <span aria-hidden="true">↓</span> Lihat proses

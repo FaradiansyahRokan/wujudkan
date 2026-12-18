@@ -22,8 +22,8 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp(t), 3);
-const processPeelScrollEnd = 0.72;
-const processPeelEnd = 0.60;
+const processPeelScrollEnd = 0.76;
+const processPeelEnd = 0.72;
 const processPeelSpeed = 0.34;
 
 export function bootStudio(): () => void {
@@ -54,9 +54,9 @@ export function bootStudio(): () => void {
   const measureHeroIntro = () => {
     if (!heroTitle) return;
     const naturalCenter = heroTitle.offsetTop + heroTitle.offsetHeight * 0.5;
-    const introY = Math.max(0, window.innerHeight * 0.48 - naturalCenter);
-    const maxScale = heroTitle.offsetWidth > 0 ? Math.min(1.1, (window.innerWidth * 0.92) / heroTitle.offsetWidth) : 1.06;
-    const introScale = Math.max(1.02, Math.min(1.1, maxScale));
+    const introY = Math.max(0, window.innerHeight * 0.45 - naturalCenter);
+    const maxScale = heroTitle.offsetWidth > 0 ? Math.min(1.12, (window.innerWidth * 0.92) / heroTitle.offsetWidth) : 1.06;
+    const introScale = Math.max(1.03, Math.min(1.12, maxScale));
     heroTitle.style.setProperty("--hero-intro-y", `${introY.toFixed(1)}px`);
     heroTitle.style.setProperty("--hero-intro-scale", introScale.toFixed(3));
   };
@@ -83,16 +83,20 @@ export function bootStudio(): () => void {
       if (e.key === "Escape" || e.key === "Tab") fastReveal();
     }, { signal });
 
-    // Beat 1: hold centered headline -> Beat 2: pull back into default position
-    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "settle"), 520));
-    // Beat 3: green underline draws left -> right under "diluncurkan"
-    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "underline"), 1180));
-    // Beat 4: period "." pops up from the right tip of the underline
-    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "period"), 1620));
-    // Beat 5: lead copy + CTA + green artwork rise smoothly into default scroll-ready state
-    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "reveal"), 1980));
-    // Beat 6: hand off cleanly with zero lingering transforms
-    heroIntroTimers.push(window.setTimeout(finishHeroIntro, 2860));
+    // Beat 1: short 3-word scannable trust statements on #eaede5
+    doc.setAttribute("data-hero-intro", "preamble");
+    // Beat 2: Hero headline enters large & centered
+    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "headline"), 2640));
+    // Beat 3: Hero headline smoothly zooms out into its resting editorial position
+    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "settle"), 3380));
+    // Beat 4: lime underline draws left -> right under "diluncurkan"
+    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "underline"), 3980));
+    // Beat 5: period "." lands crisply right from the underline tip
+    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "period"), 4400));
+    // Beat 6: lead statement, divider, CTA, and green-folds artwork rise smoothly into ready state
+    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "reveal"), 4640));
+    // Beat 7: hand off cleanly with zero lingering intro attributes
+    heroIntroTimers.push(window.setTimeout(finishHeroIntro, 5600));
   };
 
   if (doc.hasAttribute("data-hero-intro")) {
@@ -253,6 +257,8 @@ export function bootStudio(): () => void {
   const morphPreviewButton = document.getElementById("morph-preview-button");
   const morphPreviewImage = document.querySelector<HTMLImageElement>(".morph-preview img");
   const morphPreviewCanvas = document.querySelector<HTMLCanvasElement>(".morph-preview canvas");
+  const wfSheenMain = document.getElementById("wf-sheen-main") as SVGPathElement | null;
+  const wfSheenBias = document.getElementById("wf-sheen-bias") as SVGPathElement | null;
   let previewRefraction: ReturnType<typeof initPreviewRefraction> | undefined;
   const previewAspect = Number(morphPreviewImage?.getAttribute("width")) / Number(morphPreviewImage?.getAttribute("height")) || 1;
   const morphCanvas = document.getElementById("morph-canvas") as HTMLCanvasElement | null;
@@ -310,7 +316,49 @@ export function bootStudio(): () => void {
       morphCanvasSize = { w: cw, h: ch };
       morphSurfaceDirty = true;
     }
+    syncWorkflowWires();
     morphGeomDirty = false;
+  }
+
+  function syncWorkflowWires() {
+    const stage = document.getElementById("wf-stage");
+    const svg = document.getElementById("wf-wires");
+    if (!stage || !svg) return;
+    const sw = stage.clientWidth;
+    const sh = stage.clientHeight;
+    if (sw < 10 || sh < 10) return;
+
+    svg.setAttribute("viewBox", `0 0 ${sw} ${sh}`);
+    const nodes = new Map<string, { inX: number; outX: number; y: number }>();
+    stage.querySelectorAll<HTMLElement>("[data-wf-node]").forEach(node => {
+      const id = node.dataset.wfNode;
+      if (!id) return;
+      let left = 0;
+      let top = 0;
+      let cur: HTMLElement | null = node;
+      while (cur && cur !== stage) {
+        left += cur.offsetLeft;
+        top += cur.offsetTop;
+        cur = cur.offsetParent as HTMLElement | null;
+      }
+      nodes.set(id, {
+        inX: left,
+        outX: left + node.offsetWidth,
+        y: top + node.offsetHeight * 0.5
+      });
+    });
+
+    svg.querySelectorAll<SVGPathElement>("[data-wf-edge]").forEach(path => {
+      const [fromId, toId] = (path.dataset.wfEdge || "").split(":");
+      const from = nodes.get(fromId);
+      const to = nodes.get(toId);
+      if (!from || !to) return;
+      const cx = (from.outX + to.inX) * 0.5;
+      path.setAttribute(
+        "d",
+        `M ${from.outX.toFixed(1)} ${from.y.toFixed(1)} C ${cx.toFixed(1)} ${from.y.toFixed(1)}, ${cx.toFixed(1)} ${to.y.toFixed(1)}, ${to.inX.toFixed(1)} ${to.y.toFixed(1)}`
+      );
+    });
   }
 
   function measureShowcasePose(progress: number, follow: number, velocity: number) {
@@ -318,21 +366,21 @@ export function bootStudio(): () => void {
     const right = startX + startW;
     const bottom = startY + startH;
 
-    // Single continuous liquid cloth-sheet unfurl from right to left.
-    const topRightXProg = smoothstep(0.03, 0.44, progress);
-    const bottomRightXProg = smoothstep(0.08, 0.495, follow);
-    const topRightYProg = smoothstep(0.04, 0.45, progress);
-    const topLeftYProg = smoothstep(0.09, 0.485, follow);
-    const leftXProg = smoothstep(0.075, 0.465, follow);
-    const rightDropProg = smoothstep(0.105, 0.515, follow);
-    const leftDropProg = smoothstep(0.16, 0.56, follow);
+    // Single continuous liquid cloth-sheet unfurl from right to left (finishes at 0.45, then holds full-screen).
+    const topRightXProg = smoothstep(0.025, 0.36, progress);
+    const bottomRightXProg = smoothstep(0.065, 0.40, follow);
+    const topRightYProg = smoothstep(0.03, 0.37, progress);
+    const topLeftYProg = smoothstep(0.075, 0.395, follow);
+    const leftXProg = smoothstep(0.06, 0.38, follow);
+    const rightDropProg = smoothstep(0.09, 0.415, follow);
+    const leftDropProg = smoothstep(0.13, 0.45, follow);
 
     const wavePhase = lerp(progress, follow, 0.48);
-    const release = smoothstep(0.025, 0.21, progress) * (1 - smoothstep(0.37, 0.565, follow));
-    const crest = lerp(1.22, -0.08, smoothstep(0.025, 0.565, wavePhase));
+    const release = smoothstep(0.02, 0.16, progress) * (1 - smoothstep(0.30, 0.455, follow));
+    const crest = lerp(1.18, -0.06, smoothstep(0.02, 0.455, wavePhase));
     const lagGap = Math.max(0, topRightXProg - bottomRightXProg);
-    const curl = Math.min(48, startH * 0.19) * release;
-    const sag = Math.min(22, startH * 0.08) * lagGap + curl * 0.36;
+    const curl = Math.min(64, startH * 0.27) * release;
+    const sag = Math.min(32, startH * 0.12) * lagGap + curl * 0.45;
 
     const topRightX = lerp(right, endW, topRightXProg);
     const bottomRightX = lerp(right, endW, bottomRightXProg);
@@ -356,7 +404,7 @@ export function bootStudio(): () => void {
       x, y, width, height, sag, curl, crest, release, opening: topRightXProg,
       refraction: Math.min(1, release * (0.86 + Math.max(0, velocity) * 0.14)),
       corners: [[leftX, topLeftY], [topRightX, topRightY], [bottomRightX, bottomRightY], [leftX, bottomLeftY]],
-      curved: Math.max(progress, follow) > 0.025 && Math.min(progress, follow) < 0.565
+      curved: Math.max(progress, follow) > 0.02 && Math.min(progress, follow) < 0.455
     };
   }
 
@@ -390,14 +438,14 @@ export function bootStudio(): () => void {
         const wave = Math.sin(distance * 14.5) * Math.exp(-distance * distance * 11.5);
         const edges = Math.sin(Math.PI * t);
         const horizontal = index === 1
-          ? (-sag * 0.3 + curl * 0.28 * wave) * edges
+          ? (-sag * 0.42 + curl * 0.36 * wave) * edges
           : index === 3
-            ? curl * 0.24 * wave * edges
+            ? curl * 0.3 * wave * edges
             : 0;
         const vertical = index === 2
-          ? (sag * 0.62 * release + curl * 0.72 * wave) * edges
+          ? (sag * 0.72 * release + curl * 0.92 * wave) * edges
           : index === 0
-            ? curl * (0.2 + wave * 0.54) * edges
+            ? curl * (0.24 + wave * 0.78) * edges
             : 0;
         return [
           lerp(start[0], end[0], t) + horizontal,
@@ -459,6 +507,8 @@ export function bootStudio(): () => void {
     obs.observe(morphSticky);
     obs.observe(morphSlot);
     obs.observe(morphCopy);
+    const wfStage = document.getElementById("wf-stage");
+    if (wfStage) obs.observe(wfStage);
     signal.addEventListener("abort", () => obs.disconnect(), { once: true });
   }
   const processStories = [...document.querySelectorAll<HTMLElement>("[data-process-story]")];
@@ -532,7 +582,7 @@ export function bootStudio(): () => void {
       ? rawProgress / processPeelScrollEnd * processPeelEnd
       : lerp(processPeelEnd, 1, (rawProgress - processPeelScrollEnd) / (1 - processPeelScrollEnd));
     const delta = target - smoothMorph;
-    const shapingPanel = Math.min(target, smoothMorph) < processPeelEnd;
+    const shapingPanel = Math.min(target, smoothMorph) < 0.46;
     const response = 1 - Math.exp(-dt * (shapingPanel ? 4.8 : 11));
     // Bound the peel's speed in both directions, independently of wheel or trackpad input.
     const maxStep = shapingPanel ? dt * processPeelSpeed : 1;
@@ -544,8 +594,9 @@ export function bootStudio(): () => void {
       ? p
       : lerp(trailingMorph, p, 1 - Math.exp(-dt * 13));
 
-    const copyFade = 1 - smoothstep(0.04, 0.17, p);
-    const interior = smoothstep(0.535, 0.588, Math.min(p, trailingMorph));
+    const copyFade = 1 - smoothstep(0.04, 0.16, p);
+    // Hold the full-screen workflow cover from p=0.45 to p=0.63 before revealing the step breakdown.
+    const interior = smoothstep(0.63, 0.70, Math.min(p, trailingMorph));
     const previewButtonOpacity = 1 - smoothstep(0.03, 0.14, p);
     const pose = measureShowcasePose(p, trailingMorph, scrollVel);
     const stickyTop = runwayTop > 0 ? runwayTop : Math.min(0, runwayTop + morphGeom.travel);
@@ -581,6 +632,19 @@ export function bootStudio(): () => void {
     const ribbonEntry = smoothstep(window.innerHeight * 0.82, window.innerHeight * 0.05, runwayTop);
     morphSticky.style.setProperty("--ribbon-draw", ribbonEntry.toFixed(3));
 
+    morphFrame.style.setProperty("--fold-crest", `${(pose.crest * 100).toFixed(2)}%`);
+    morphFrame.style.setProperty("--fold-strength", pose.refraction.toFixed(3));
+    if (wfSheenMain && wfSheenBias && pose.refraction > 0.006) {
+      const cx = pose.crest * 100;
+      const amp = 10.5 * pose.refraction;
+      const phase = pose.crest * 7.8;
+      const sx = (y: number, offset: number) =>
+        (cx - (1 - y / 100) * 22 + offset + Math.sin(y * 0.088 - phase) * amp).toFixed(2);
+      const curve = (offset: number) =>
+        `M ${sx(-14, offset)} -14 C ${sx(18, offset + 3)} 18, ${sx(52, offset - 3)} 52, ${sx(82, offset + 2)} 82 S ${sx(114, offset)} 114, ${sx(114, offset)} 114`;
+      wfSheenMain.setAttribute("d", curve(0));
+      wfSheenBias.setAttribute("d", curve(4.2));
+    }
     morphFrame.style.setProperty("--preview-opacity", (1 - interior).toFixed(3));
     const frameAspect = pose.width / Math.max(1, pose.height);
     const slack = 1 + (2 * (pose.sag * pose.release + pose.curl)) / Math.min(pose.width, pose.height);
@@ -617,11 +681,160 @@ export function bootStudio(): () => void {
       morphCopy.style.visibility = copyFade > 0.06 ? "visible" : "hidden";
     }
 
-    const storyIdx = manualStory !== null ? manualStory : p < 0.63 ? 0 : p < 0.82 ? 1 : 2;
+    const storyIdx = manualStory !== null ? manualStory : p < 0.78 ? 0 : p < 0.89 ? 1 : 2;
     setStory(storyIdx);
     if (focusProcess && interior > 0.95) {
       focusProcess = false;
       stepPills[storyIdx]?.focus({ preventScroll: true });
+    }
+  }
+
+  // 5b. Scroll-driven convex & center-converging liquid-sheet cards (#karya)
+  const workSection = document.getElementById("karya");
+  const workGrid = document.getElementById("work-grid");
+  const workCards = [...document.querySelectorAll<HTMLElement>("#work-grid .project-card")].map((card, idx) => ({
+    card,
+    media: card.querySelector<HTMLElement>(".project-media"),
+    side: idx % 2 === 0 ? -1 : 1,
+    smoothBend: 0,
+    flat: true
+  }));
+  let workVisible = false;
+  let workVel = 0;
+  let workPrevY = window.scrollY;
+  let workNeedsSnap = true;
+
+  if (workSection && workCards.length) {
+    const obs = new IntersectionObserver(
+      entries => { workVisible = entries[0]?.isIntersecting ?? false; },
+      { rootMargin: "260px" }
+    );
+    obs.observe(workSection);
+    observers.push(obs);
+  }
+
+  function buildConvexCardPath(w: number, h: number, bend: number, side: number, phase: number): string {
+    const r = Math.min(22, w * 0.08, h * 0.08);
+    const padY = Math.min(34, h * 0.13) * bend;
+    const padX = Math.min(22, w * 0.07) * bend;
+    const topL = padY * (side < 0 ? 1.15 : 0.65);
+    const topR = padY * (side > 0 ? 1.15 : 0.65);
+    const botR = h - padY * (side > 0 ? 0.65 : 1.15);
+    const botL = h - padY * (side < 0 ? 0.65 : 1.15);
+    const leftX = side < 0 ? padX * 0.55 : 0;
+    const rightX = w - (side > 0 ? padX * 0.55 : 0);
+    const corners = [
+      [leftX, topL],
+      [rightX, topR],
+      [rightX, botR],
+      [leftX, botL]
+    ];
+    const f = (n: number) => n.toFixed(1);
+    const pt = (x: number, y: number) => `${f(x)} ${f(y)}`;
+    const inset = (a: number[], b: number[]) => {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const frac = Math.min(0.22, r / Math.max(1, len));
+      return [lerp(a[0], b[0], frac), lerp(a[1], b[1], frac)] as const;
+    };
+
+    const waveAmp = Math.min(28, h * 0.11) * bend;
+    const sideBow = Math.min(24, w * 0.075) * bend;
+    const crest = lerp(1.05, 0.12, clamp(phase));
+    const path = [`M ${pt(...inset(corners[0], corners[1]))}`];
+
+    for (let edge = 0; edge < 4; edge++) {
+      const from = corners[edge];
+      const to = corners[(edge + 1) % 4];
+      const start = inset(from, to);
+      const end = inset(to, from);
+      const segs = edge % 2 === 0 ? 6 : 4;
+      const samples = Array.from({ length: segs + 1 }, (_, step) => {
+        const t = step / segs;
+        const env = Math.sin(Math.PI * t);
+        const across = edge === 0 ? t : edge === 2 ? 1 - t : t;
+        const dist = across - crest;
+        const wave = Math.sin(dist * 10.5) * Math.exp(-dist * dist * 6.5);
+        const hx = edge === 1
+          ? (side > 0 ? -sideBow : sideBow * 0.45) * env + wave * sideBow * 0.35 * env
+          : edge === 3
+            ? (side < 0 ? sideBow : -sideBow * 0.45) * env + wave * sideBow * 0.35 * env
+            : 0;
+        const vy = edge === 0
+          ? (-padY * 0.72 + waveAmp * wave) * env
+          : edge === 2
+            ? (padY * 0.65 + waveAmp * wave) * env
+            : 0;
+        return [lerp(start[0], end[0], t) + hx, lerp(start[1], end[1], t) + vy];
+      });
+      for (let i = 0; i < samples.length - 1; i++) {
+        const a = samples[i];
+        const b = samples[i + 1];
+        const prev = samples[Math.max(0, i - 1)];
+        const next = samples[Math.min(samples.length - 1, i + 2)];
+        const c1 = pt(a[0] + (b[0] - prev[0]) / 6, a[1] + (b[1] - prev[1]) / 6);
+        const c2 = pt(b[0] - (next[0] - a[0]) / 6, b[1] - (next[1] - a[1]) / 6);
+        path.push(`C ${c1}, ${c2}, ${pt(b[0], b[1])}`);
+      }
+      path.push(`Q ${pt(to[0], to[1])}, ${pt(...inset(to, corners[(edge + 2) % 4]))}`);
+    }
+    return path.join(" ") + " Z";
+  }
+
+  function renderWorkCards(dt: number) {
+    if (!workVisible || !workGrid || !workCards.length || reduced.matches) return;
+    if (workGrid.classList.contains("is-transitioning-out") || workGrid.hasAttribute("data-project-return")) {
+      workPrevY = window.scrollY;
+      workVel = 0;
+      workNeedsSnap = true;
+      return;
+    }
+    const sy = window.scrollY;
+    const rawVel = workNeedsSnap ? 0 : clamp((sy - workPrevY) / (Math.max(dt, 1 / 120) * 1650), -1, 1);
+    workPrevY = sy;
+    workVel = workNeedsSnap ? 0 : lerp(workVel, rawVel, 1 - Math.exp(-dt * 10));
+    const vh = window.innerHeight;
+    const isTwoCol = window.innerWidth > 900;
+    const factor = 1 - Math.exp(-dt * 8.5);
+    const snap = workNeedsSnap;
+    workNeedsSnap = false;
+
+    for (const item of workCards) {
+      const r = item.card.getBoundingClientRect();
+      // Progress 0 at bottom edge -> 1 when centered in viewport
+      const enter = smoothstep(vh * 1.06, vh * 0.3, r.top);
+      const targetBend = clamp((1 - enter) * 1.05 + Math.abs(workVel) * 0.55 * (0.4 + (1 - enter) * 0.6));
+      item.smoothBend = snap || Math.abs(targetBend - item.smoothBend) < 0.002
+        ? targetBend
+        : lerp(item.smoothBend, targetBend, factor);
+      const b = item.smoothBend;
+
+      const xShift = isTwoCol ? item.side * 66 * (1 - enter) : 0;
+      const ry = isTwoCol ? -item.side * 13.5 * b : 0;
+      const rx = 14 * b + workVel * 5 * (0.4 + b * 0.6);
+      const yShift = 60 * (1 - enter);
+      const scale = 1 - 0.075 * (1 - enter);
+      const op = 0.22 + 0.78 * smoothstep(0, 0.5, enter);
+
+      item.card.style.setProperty("--work-x", `${xShift.toFixed(2)}px`);
+      item.card.style.setProperty("--work-y", `${yShift.toFixed(2)}px`);
+      item.card.style.setProperty("--work-ry", `${ry.toFixed(2)}deg`);
+      item.card.style.setProperty("--work-rx", `${rx.toFixed(2)}deg`);
+      item.card.style.setProperty("--work-scale", scale.toFixed(4));
+      item.card.style.setProperty("--work-op", op.toFixed(3));
+
+      if (item.media) {
+        if (b > 0.015) {
+          item.flat = false;
+          const mw = item.media.offsetWidth;
+          const mh = item.media.offsetHeight;
+          if (mw > 20 && mh > 20) {
+            item.media.style.clipPath = `path("${buildConvexCardPath(mw, mh, b, isTwoCol ? item.side : 0, enter)}")`;
+          }
+        } else if (!item.flat) {
+          item.flat = true;
+          item.media.style.clipPath = "";
+        }
+      }
     }
   }
 
@@ -845,6 +1058,7 @@ export function bootStudio(): () => void {
       themeDirty = true;
     }
     renderMorph(dt);
+    renderWorkCards(dt);
     renderTunnel(time);
     caseDetail?.render(time, dt);
     updateThemeAndRail();

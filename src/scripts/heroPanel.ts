@@ -16,7 +16,7 @@ export function initHeroPanel(
   const content = document.getElementById("hero-panel-content");
   const cue = document.getElementById("hero-scroll-cue");
   const previewServices = document.getElementById("hero-preview-services");
-  const intro = document.querySelector(".hero-top");
+  const intro = document.getElementById("hero-top") as HTMLElement | null;
   if (!runway || !pin || !stage || !content || !cue) return;
 
   let dirty = true;
@@ -97,10 +97,14 @@ export function initHeroPanel(
         stage.style.setProperty("--hero-shift", `${-shift}px`);
         stage.style.setProperty("--hero-crop", `${crop}px`);
         stage.style.setProperty("--hero-corner", `${corner}px`);
+        stage.style.setProperty("--hero-open", open.toFixed(4));
         stage.style.setProperty("--hero-copy", reveal.toFixed(3));
         stage.style.setProperty("--hero-copy-y", `${18 * (1 - reveal)}px`);
         stage.style.setProperty("--hero-shade", (0.17 + reveal * 0.75).toFixed(3));
         stage.style.setProperty("--hero-cue", hint.toFixed(3));
+        if (intro) {
+          intro.style.setProperty("--hero-recede", open.toFixed(4));
+        }
         content.inert = reveal < 0.02;
         cue.hidden = hint < 0.04;
         if (previewServices) previewServices.hidden = hint < 0.04;
