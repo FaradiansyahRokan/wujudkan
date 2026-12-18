@@ -3,7 +3,6 @@ import SectionRibbon from "./SectionRibbon.astro";
 import { Image } from "astro:assets";
 import preview from "../assets/karya/rona-sela/beranda.webp";
 import { MORPH_STORIES } from "../data/studio";
-const first = MORPH_STORIES[0];
 ---
 
 <section class="morph-section" id="proses" aria-labelledby="morph-heading">
@@ -73,75 +72,41 @@ const first = MORPH_STORIES[0];
           </button>
           <div class="morph-interior">
             <div class="morph-top-meta">
-              <div class="morph-step-pills" role="group" aria-label="Tahap proses">
+              <div class="morph-step-pills" role="group" aria-label="Pilih tahap proyek">
                 {MORPH_STORIES.map((story, idx) => (
                   <button
                     type="button"
                     class:list={["step-pill", { "is-active": idx === 0 }]}
                     data-step-pill={idx}
+                    aria-controls="process-output"
                     aria-pressed={idx === 0 ? "true" : "false"}
                   >
-                    {story.pillLabel}
+                    {story.label}
                   </button>
                 ))}
               </div>
-              <div class="morph-progress-track"><div class="morph-progress-fill"></div></div>
             </div>
 
-            <div class="morph-center">
-              <div class="morph-story">
-                <h3 id="story-title">{first.title}</h3>
-                <p id="story-desc">{first.desc}</p>
-                <div class="morph-metrics" id="morph-metrics">
-                  {first.metrics.map(([val, lbl]) => (
-                    <div><b>{val}</b><span>{lbl}</span></div>
-                  ))}
-                </div>
-              </div>
-
-              <div class="morph-spatial" aria-hidden="true">
-                <div class="morph-ui-card" id="morph-ui-card">
-                  <div class="ui-bar">
-                    <div class="ui-dots"><i></i><i></i><i></i></div>
-                    <span id="ui-window-title">{first.win}</span>
+            <div class="morph-output" id="process-output">
+              {MORPH_STORIES.map((story, idx) => (
+                <section class="morph-center" data-process-story={idx} hidden={idx !== 0} aria-labelledby={`process-story-${idx}`}>
+                  <div class="morph-story">
+                    <h3 id={`process-story-${idx}`}>{story.title}</h3>
+                    <p>{story.desc}</p>
                   </div>
-                  <div class="ui-grid">
-                    <div class="ui-panel">
-                      <div class="ui-panel-label">
-                        <span>Performa</span>
-                        <span style="color:var(--lime)">+38.4%</span>
-                      </div>
-                      <svg class="ui-chart" viewBox="0 0 220 96" fill="none">
-                        <path
-                          d="M0 24H220M0 52H220M0 80H220"
-                          stroke="rgba(239,241,236,0.12)"
-                          stroke-dasharray="3 4"
-                        />
-                        <path
-                          d="M4 78 C32 74, 42 54, 68 56 C94 58, 108 32, 136 36 C164 40, 180 18, 214 14"
-                          class="ui-chart-path"
-                          pathLength="1"
-                          stroke="#d4f86b"
-                          stroke-width="2.6"
-                          stroke-linecap="round"
-                        />
-                        <circle cx="214" cy="14" r="4" fill="#d4f86b" />
-                      </svg>
-                    </div>
-                    <div class="ui-panel">
-                      <div class="ui-panel-label">
-                        <span>Sistem</span>
-                        <span>Aktif</span>
-                      </div>
-                      <div class="ui-rows">
-                        <div class="ui-row"><span>Katalog</span><span class="ui-badge">Siap</span></div>
-                        <div class="ui-row"><span>Stok</span><span class="ui-badge">Aktif</span></div>
-                        <div class="ui-row"><span>Laporan</span><span class="ui-badge">Live</span></div>
-                      </div>
-                    </div>
+                  <div class="process-deliverables">
+                    <h4>Yang kamu terima</h4>
+                    <ul>
+                      {story.deliverables.map(([name, detail]) => (
+                        <li>
+                          <span class="process-deliverable-mark" aria-hidden="true"></span>
+                          <div><strong>{name}</strong><span>{detail}</span></div>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                </div>
-              </div>
+                </section>
+              ))}
             </div>
           </div>
         </div>

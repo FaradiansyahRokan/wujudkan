@@ -282,8 +282,8 @@ const REFRACTION_FS = `
     vec2 uv = gl_FragCoord.xy / u_res;
     uv.y = 1.0 - uv.y;
     float distance = uv.x + (1.0 - uv.y) * 0.22 - u_fold.x;
-    float envelope = exp(-distance * distance * 17.0);
-    float ripple = sin(distance * 19.0) * envelope;
+    float envelope = exp(-distance * distance * 11.5);
+    float ripple = sin(distance * 14.5) * envelope;
     float bend = u_fold.y * ripple;
     vec2 sampleAt = uv + vec2(bend * 0.045, -bend * 0.077);
     vec2 fringe = vec2(0.0032, -0.0016) * bend;
@@ -292,7 +292,7 @@ const REFRACTION_FS = `
       texture2D(u_image, sampleAt).g,
       texture2D(u_image, sampleAt - fringe).b
     );
-    float light = cos(distance * 19.0) * envelope * u_fold.y;
+    float light = cos(distance * 14.5) * envelope * u_fold.y;
     color = color * (1.0 + min(light, 0.0) * 0.17) + max(light, 0.0) * 0.12;
     gl_FragColor = vec4(color, 1.0);
   }

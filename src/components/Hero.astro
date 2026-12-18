@@ -1,66 +1,70 @@
 ---
+import { Image } from "astro:assets";
+import heroArtwork from "../assets/studio/hero-green-folds.webp";
 import { HERO_INDUSTRIES, HERO_TRUST_POINTS } from "../data/studio";
+const services = ["Website & Katalog", "Aplikasi Internal", "Produk SaaS"];
 ---
 
 <section class="hero" aria-labelledby="hero-title">
   <div class="hero-top">
-    <h1 id="hero-title">Bentuk digital untuk bisnis yang bertumbuh.</h1>
+    <h1 class="hero-title" id="hero-title">
+      <span>Dari ide pertama</span>{" "}
+      <span>sampai siap <em>diluncurkan.</em></span>
+    </h1>
     <div class="hero-lead">
-      <div class="hero-status-bar">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span>Jakarta, ID · <time data-jkt-time>--:-- WIB</time></span>
-      </div>
-      <p>
-        Wujudkan adalah studio desain dan pengembangan produk digital. Kami membantu bisnis
-        membangun website yang meyakinkan, aplikasi internal yang rapi, hingga SaaS dari nol.
-      </p>
-      <div class="hero-cta-row">
-        <button type="button" class="pill" data-open-brief>
-          <span class="pill-dot" aria-hidden="true"></span>Diskusi Proyek
+      <p>Wujudkan merancang dan membangun website, aplikasi internal, dan SaaS.</p>
+      <button type="button" class="pill hero-brief" data-open-brief>Diskusi proyek</button>
+    </div>
+  </div>
+
+  <div class="hero-runway" id="hero-runway">
+    <div class="hero-pin">
+      <div class="hero-artwork" id="hero-stage">
+        <Image
+          src={heroArtwork}
+          alt=""
+          widths={[640, 960, 1440, heroArtwork.width]}
+          sizes="100vw"
+          quality={86}
+          loading="eager"
+          fetchpriority="high"
+        />
+        <button class="hero-scroll-cue" type="button" id="hero-scroll-cue" aria-controls="hero-panel-content">
+          <span aria-hidden="true">↓</span>
+          <span>Gulir untuk kenali studio</span>
         </button>
-        <a href="#proses" class="hero-link">Lihat cara kerja ↓</a>
-      </div>
-    </div>
-  </div>
+        <ul class="hero-preview-services hero-scope-tags" id="hero-preview-services" aria-label="Fokus solusi Wujudkan">
+          {services.map(service => <li>{service}</li>)}
+        </ul>
+        <div class="hero-trust-stage" id="hero-panel-content" tabindex="-1">
+          <div class="hero-trust-top">
+            <p class="hero-manifesto">
+              Bukan sekadar tampil menarik. Kami merancang alur yang memudahkan pelanggan percaya,
+              dan sistem yang mempercepat kerja timmu setiap hari.
+            </p>
+            <ul class="hero-scope-tags" aria-label="Fokus solusi Wujudkan">
+              {services.map(service => <li>{service}</li>)}
+            </ul>
+          </div>
 
-  <div class="hero-trust-stage" id="hero-stage">
-    <div class="hero-trust-top">
-      <p class="hero-manifesto">
-        Bukan sekadar tampil menarik. Kami merancang alur yang memudahkan pelanggan percaya,
-        dan sistem yang mempercepat kerja timmu setiap hari.
-      </p>
-      <div class="hero-scope-tags" aria-label="Fokus solusi Wujudkan">
-        <span>Website &amp; Katalog</span>
-        <span>Aplikasi Internal</span>
-        <span>Produk SaaS</span>
-      </div>
-    </div>
+          <div class="hero-trust-grid">
+            {HERO_TRUST_POINTS.map(point => (
+              <div class="trust-item">
+                <span class="trust-num">{point.num}</span>
+                <h2>{point.title}</h2>
+                <p>{point.desc}</p>
+              </div>
+            ))}
+          </div>
 
-    <div class="anim-rule anim-rule--dark" data-reveal aria-hidden="true"></div>
-
-    <div class="hero-trust-grid">
-      {HERO_TRUST_POINTS.map(point => (
-        <div class="trust-item">
-          <span class="trust-num">{point.num}</span>
-          <h2>{point.title}</h2>
-          <p>{point.desc}</p>
+          <div class="hero-industries">
+            <span class="hero-industries-label">Fokus Industri</span>
+            <ul class="hero-industries-list">
+              {HERO_INDUSTRIES.map(ind => <li>{ind}</li>)}
+            </ul>
+          </div>
         </div>
-      ))}
+      </div>
     </div>
-
-    <div class="hero-industries">
-      <span class="hero-industries-label">Fokus Industri</span>
-      <ul class="hero-industries-list">
-        {HERO_INDUSTRIES.map(ind => <li>{ind}</li>)}
-      </ul>
-    </div>
-  </div>
-
-  <div class="crosshair-bar" aria-hidden="true">
-    <span class="plus">+</span>
-    <span class="bar-label">Scroll</span>
-    <span class="plus">+</span>
-    <span class="bar-label">Scroll</span>
-    <span class="plus">+</span>
   </div>
 </section>

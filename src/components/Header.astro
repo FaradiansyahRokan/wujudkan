@@ -12,11 +12,12 @@ const navLinks = [
 ];
 ---
 
-<header class="site-header">
+<header class:list={["site-header", { "site-header--home": !isCasePage }]}>
   <a class="wordmark" href="/">
     wujudkan<span class="wordmark-dot" aria-hidden="true"></span>
   </a>
   <div class="header-actions">
+    {!isCasePage && <a class="header-process" href="#proses">Cara kerja</a>}
     {isCasePage && (
       <a href="/#karya" class="pill pill--back" id="header-back-btn" data-case-back>
         <span aria-hidden="true">←</span> Kembali
@@ -35,7 +36,7 @@ const navLinks = [
       </span>
     </button>
     <button type="button" class="pill pill--talk" data-open-brief>
-      <span class="pill-dot" aria-hidden="true"></span>Diskusi Proyek
+      {isCasePage && <span class="pill-dot" aria-hidden="true"></span>}Diskusi proyek
     </button>
     <button
       type="button"

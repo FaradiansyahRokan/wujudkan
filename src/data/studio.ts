@@ -1,14 +1,10 @@
 import { PORTFOLIO_PROJECTS, type PortfolioProject, type ProjectTheme } from "./portfolio";
 
 export interface MorphStory {
-  rail: string;
-  pillLabel: string;
-  index: string;
+  label: string;
   title: string;
   desc: string;
-  status: string;
-  win: string;
-  metrics: [string, string][];
+  deliverables: [name: string, detail: string][];
 }
 
 export interface ProjectOverview {
@@ -146,45 +142,33 @@ export const GLANCE_CARDS: GlanceCard[] = [
 
 export const MORPH_STORIES: MorphStory[] = [
   {
-    rail: "Langkah 01 — Pemetaan",
-    pillLabel: "01 Pemetaan",
-    index: "01 / PEMETAAN",
-    title: "Pahami bisnisnya sebelum menulis kode.",
-    desc: "Kami bedah tujuan bisnis, alur pelanggan, dan hambatan operasionalmu. Hasilnya berupa peta fitur prioritas, struktur halaman, dan estimasi waktu yang transparan.",
-    status: "Pemetaan ruang lingkup & prioritas",
-    win: "01 · pemetaan-alur",
-    metrics: [
-      ["3–5 Hari", "Pemetaan Alur"],
-      ["Jelas", "Ruang Lingkup"],
-      ["Tetap", "Estimasi Biaya"]
+    label: "Prioritas",
+    title: "Sepakati yang perlu dibangun dulu.",
+    desc: "Untuk website klinik, misalnya, kita petakan cara pasien memilih perawatan dan membuat janji. Dari situ kita tentukan isi versi pertama.",
+    deliverables: [
+      ["Peta alur pengguna", "Dari titik masuk sampai tindakan utama"],
+      ["Ruang lingkup versi pertama", "Fitur yang dikerjakan dan yang ditunda"],
+      ["Rencana pengerjaan", "Estimasi waktu, biaya, dan titik persetujuan"]
     ]
   },
   {
-    rail: "Langkah 02 — Desain",
-    pillLabel: "02 Desain",
-    index: "02 / DESAIN",
-    title: "Lihat dan uji bentuk produknya lebih awal.",
-    desc: "Sebelum masuk pemrograman, kami rancang tampilan visual, navigasi, dan prototipe interaktif agar kamu yakin produknya nyaman dipakai tim maupun pelanggan.",
-    status: "Perancangan antarmuka & prototipe",
-    win: "02 · prototipe-ui",
-    metrics: [
-      ["1–2 Mgg", "Prototipe Siap Uji"],
-      ["Konsisten", "Design System"],
-      ["Terarah", "Sesi Revisi"]
+    label: "Uji coba",
+    title: "Coba alur utamanya sebelum dibangun.",
+    desc: "Tim kamu bisa coba prototipe di ponsel, dari mencari perawatan sampai mengisi formulir janji. Hasil uji coba jadi dasar revisi.",
+    deliverables: [
+      ["Prototipe yang bisa diklik", "Tampilan dan alur utama untuk dicoba"],
+      ["Skenario uji", "Daftar tugas untuk tim atau calon pengguna"],
+      ["Catatan revisi", "Perubahan yang disepakati sebelum masuk kode"]
     ]
   },
   {
-    rail: "Langkah 03 — Rilis",
-    pillLabel: "03 Rilis",
-    index: "03 / RILIS",
-    title: "Kode rapi, cepat, dan siap dipakai setiap hari.",
-    desc: "Kami bangun sistemnya hingga siap produksi, uji di desktop maupun ponsel, luncurkan ke domainmu, lalu dampingi timmu saat mulai menggunakannya.",
-    status: "Pengembangan, pengujian & peluncuran",
-    win: "03 · produksi-live",
-    metrics: [
-      ["2–6 Mgg", "Siap Produksi"],
-      ["95+", "Skor Kecepatan"],
-      ["100%", "Hak Milik Kode"]
+    label: "Serah terima",
+    title: "Mulai pakai, lalu kelola sendiri.",
+    desc: "Kami bantu peluncuran dan tunjukkan cara timmu mengelola produk sehari-hari, dari memperbarui konten sampai mengecek formulir masuk.",
+    deliverables: [
+      ["Checklist siap tayang", "Alur utama, tampilan ponsel, dan akses"],
+      ["Akses dan repositori", "Akun pengelola, kode sumber, dan aset desain"],
+      ["Panduan operasional", "Cara mengelola produk dan jalur dukungan awal"]
     ]
   }
 ];

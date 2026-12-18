@@ -1,10 +1,10 @@
-import { MORPH_STORIES } from "../data/studio";
-import { HERO_FS, MORPH_FS, TUNNEL_FS, initPreviewRefraction, initShaderCanvas, syncCanvasSize } from "./webgl";
+import { MORPH_FS, TUNNEL_FS, initPreviewRefraction, initShaderCanvas, syncCanvasSize } from "./webgl";
 import { initUI } from "./ui";
 import { runBrandSplash } from "./splash";
 import { initBrandJourney } from "./brandJourney";
 import { initProjectTransitions } from "./projectTransition";
 import { initCaseDetail } from "./caseDetail";
+import { initHeroPanel } from "./heroPanel";
 
 declare global {
   interface Window {
@@ -67,7 +67,7 @@ export function bootStudio(): () => void {
 
     const DARK_SURFACE_SELECTOR = [
       "[data-dark-section]",
-      ".hero-trust-stage",
+      ".hero-artwork",
       ".morph-frame",
       ".glance-card--dark",
       ".collab-card--dark",
@@ -173,59 +173,6 @@ export function bootStudio(): () => void {
     });
   }
 
-  // 4. Hero WebGL 3D Sculpture
-  const heroStage = document.getElementById("hero-stage");
-  const heroCanvas = document.getElementById("hero-canvas") as HTMLCanvasElement | null;
-  const heroGL = heroCanvas ? initShaderCanvas(heroCanvas, HERO_FS) : null;
-  const heroPtr = { tx: 0, ty: 0, x: 0, y: 0 };
-  let heroVisible = true;
-  let heroSizeDirty = true;
-  let heroSize = { w: 1, h: 1 };
-
-  if (heroStage) {
-    heroStage.addEventListener(
-      "pointermove",
-      e => {
-        const r = heroStage.getBoundingClientRect();
-        heroPtr.tx = ((e.clientX - r.left) / r.width) * 2 - 1;
-        heroPtr.ty = ((e.clientY - r.top) / r.height) * 2 - 1;
-      },
-      { signal }
-    );
-    heroStage.addEventListener(
-      "pointerleave",
-      () => {
-        heroPtr.tx = 0;
-        heroPtr.ty = 0;
-      },
-      { signal }
-    );
-    const obs = new IntersectionObserver(
-      entries => {
-        heroVisible = entries[0]?.isIntersecting ?? true;
-      },
-      { rootMargin: "120px" }
-    );
-    obs.observe(heroStage);
-    observers.push(obs);
-  }
-
-  function renderHero(time: number) {
-    if (!heroStage || !heroCanvas || !heroGL || !heroVisible) return;
-    heroPtr.x = lerp(heroPtr.x, heroPtr.tx, 0.065);
-    heroPtr.y = lerp(heroPtr.y, heroPtr.ty, 0.065);
-    if (heroSizeDirty) {
-      heroSize = syncCanvasSize(heroCanvas, heroStage, 1.5);
-      heroSizeDirty = false;
-    }
-    const { gl } = heroGL;
-    gl.viewport(0, 0, heroSize.w, heroSize.h);
-    gl.uniform2f(heroGL.uRes, heroSize.w, heroSize.h);
-    gl.uniform1f(heroGL.uTime, reduced.matches ? 1.2 : time * 0.001);
-    gl.uniform2f(heroGL.uMouse, heroPtr.x, heroPtr.y);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-  }
-
   // 5. Scroll-driven preview and process panel
   const morphSection = document.getElementById("proses");
   const morphRunway = document.getElementById("morph-runway");
@@ -302,39 +249,45 @@ export function bootStudio(): () => void {
     const right = startX + startW;
     const bottom = startY + startH;
 
-    // Let the corner lead with a short pull. The full width opens with the falling edge.
-    const pitch = smoothstep(0.022, 0.126, progress) * (1 - smoothstep(0.31, 0.44, follow));
-    const pull = smoothstep(0.115, 0.315, progress);
-    const opening = smoothstep(0.34, 0.494, follow);
-    const rightEdge = smoothstep(0.34, 0.515, follow);
-    const upperEdge = smoothstep(0.32, 0.48, follow);
-    const rightDrop = smoothstep(0.365, 0.53, follow);
-    const leftDrop = smoothstep(0.414, 0.565, follow);
-    const spread = Math.max(0, endW - right);
-    const reach = Math.min(spread * 0.38, startW * 0.20, 142) * pull;
-    const lead = lerp(reach, spread, opening);
-    const tension = Math.max(0, lead / Math.max(1, spread) - rightEdge);
-    const lift = Math.min(44, startH * 0.15, Math.max(18, startY - 77));
-    const release = smoothstep(0.345, 0.425, follow) * (1 - smoothstep(0.462, 0.567, follow));
-    const crest = lerp(1.16, 0.18, smoothstep(0.325, 0.565, follow));
-    const curl = Math.min(57, startH * 0.25) * release;
-    const sag = Math.min(30, startH * 0.11) * tension + curl * 0.45;
-    const topRightX = right + lead;
-    const bottomRightX = lerp(right, endW, rightEdge) - Math.min(37, startW * 0.10) * release;
-    const topRightY = lerp(startY, topMargin, opening) - lift * pitch;
-    const topLeftY = lerp(startY, topMargin, upperEdge);
-    const bottomRightY = lerp(bottom, topMargin + endH, rightDrop);
-    const bottomLeftY = lerp(bottom, topMargin + endH, leftDrop);
-    const x = lerp(startX, 0, upperEdge);
-    const y = Math.min(topLeftY, topRightY);
-    const width = Math.max(topRightX, bottomRightX) - x;
-    const height = Math.max(bottomRightY, bottomLeftY) + release * sag + curl - y;
+    // Single continuous liquid cloth-sheet unfurl from right to left.
+    const topRightXProg = smoothstep(0.03, 0.44, progress);
+    const bottomRightXProg = smoothstep(0.08, 0.495, follow);
+    const topRightYProg = smoothstep(0.04, 0.45, progress);
+    const topLeftYProg = smoothstep(0.09, 0.485, follow);
+    const leftXProg = smoothstep(0.075, 0.465, follow);
+    const rightDropProg = smoothstep(0.105, 0.515, follow);
+    const leftDropProg = smoothstep(0.16, 0.56, follow);
+
+    const wavePhase = lerp(progress, follow, 0.48);
+    const release = smoothstep(0.025, 0.21, progress) * (1 - smoothstep(0.37, 0.565, follow));
+    const crest = lerp(1.22, -0.08, smoothstep(0.025, 0.565, wavePhase));
+    const lagGap = Math.max(0, topRightXProg - bottomRightXProg);
+    const curl = Math.min(48, startH * 0.19) * release;
+    const sag = Math.min(22, startH * 0.08) * lagGap + curl * 0.36;
+
+    const topRightX = lerp(right, endW, topRightXProg);
+    const bottomRightX = lerp(right, endW, bottomRightXProg);
+    const arcLift = Math.sin(Math.PI * topRightYProg) * Math.min(16, startH * 0.045) * release;
+    const topRightY = lerp(startY, topMargin, topRightYProg) - arcLift;
+    const topLeftY = lerp(startY, topMargin, topLeftYProg);
+    const bottomRightY = lerp(bottom, topMargin + endH, rightDropProg);
+    const bottomLeftY = lerp(bottom, topMargin + endH, leftDropProg);
+
+    const leftX = lerp(startX, 0, leftXProg);
+    const leftPad = curl * 0.25 * release;
+    const topPad = curl * 0.38;
+    const bottomPad = sag * 0.7 * release + curl * 0.85;
+    const rightPad = curl * 0.3 * release;
+    const x = leftX - leftPad;
+    const y = Math.min(topLeftY, topRightY) - topPad;
+    const width = Math.max(topRightX, bottomRightX) + rightPad - x;
+    const height = Math.max(bottomRightY, bottomLeftY) + bottomPad - y;
 
     return {
-      x, y, width, height, sag, curl, crest, release, opening,
-      refraction: Math.min(1, pitch * 0.13 + release * (0.82 + Math.max(0, velocity) * 0.18)),
-      corners: [[x, topLeftY], [topRightX, topRightY], [bottomRightX, bottomRightY], [x, bottomLeftY]],
-      curved: Math.max(progress, follow) > 0.022 && Math.min(progress, follow) < 0.567
+      x, y, width, height, sag, curl, crest, release, opening: topRightXProg,
+      refraction: Math.min(1, release * (0.86 + Math.max(0, velocity) * 0.14)),
+      corners: [[leftX, topLeftY], [topRightX, topRightY], [bottomRightX, bottomRightY], [leftX, bottomLeftY]],
+      curved: Math.max(progress, follow) > 0.025 && Math.min(progress, follow) < 0.565
     };
   }
 
@@ -347,27 +300,39 @@ export function bootStudio(): () => void {
       return [lerp(a[0], b[0], fraction), lerp(a[1], b[1], fraction)] as const;
     };
 
-    // Trace the traveling crest and trough with tangent-matched cubic segments.
+    // Trace the traveling crest and trough with tangent-matched cubic segments across all four edges.
     const path = [`M ${point(...inset(corners[0], corners[1]))}`];
     for (let index = 0; index < 4; index++) {
       const from = corners[index];
       const to = corners[(index + 1) % 4];
       const start = inset(from, to);
       const end = inset(to, from);
-      const segments = index % 2 === 0 ? 8 : 4;
+      const segments = index % 2 === 0 ? 10 : 6;
       const samples = Array.from({ length: segments + 1 }, (_, step) => {
         const t = step / segments;
-        const across = index === 0 ? t + 0.22 : 1 - t;
+        const across = index === 0
+          ? t + 0.22
+          : index === 2
+            ? 1 - t
+            : index === 1
+              ? 1 + (1 - t) * 0.22
+              : (1 - t) * 0.22;
         const distance = across - crest;
-        const wave = Math.sin(distance * 19) * Math.exp(-distance * distance * 17);
+        const wave = Math.sin(distance * 14.5) * Math.exp(-distance * distance * 11.5);
         const edges = Math.sin(Math.PI * t);
-        const horizontal = index === 1 ? -sag * 0.67 * edges : 0;
+        const horizontal = index === 1
+          ? (-sag * 0.3 + curl * 0.28 * wave) * edges
+          : index === 3
+            ? curl * 0.24 * wave * edges
+            : 0;
         const vertical = index === 2
-          ? (sag * release + curl * wave) * edges
-          : index === 0 ? curl * (0.4 + wave * 0.4) * edges : 0;
+          ? (sag * 0.62 * release + curl * 0.72 * wave) * edges
+          : index === 0
+            ? curl * (0.2 + wave * 0.54) * edges
+            : 0;
         return [
           lerp(start[0], end[0], t) + horizontal,
-          lerp(start[1], end[1], index === 0 ? t ** 2.2 : t) + vertical
+          lerp(start[1], end[1], t) + vertical
         ];
       });
       for (let step = 0; step < samples.length - 1; step++) {
@@ -427,10 +392,7 @@ export function bootStudio(): () => void {
     obs.observe(morphCopy);
     signal.addEventListener("abort", () => obs.disconnect(), { once: true });
   }
-  const storyTitle = document.getElementById("story-title");
-  const storyDesc = document.getElementById("story-desc");
-  const morphMetrics = document.getElementById("morph-metrics");
-  const uiWinTitle = document.getElementById("ui-window-title");
+  const processStories = [...document.querySelectorAll<HTMLElement>("[data-process-story]")];
   const stepPills = [...document.querySelectorAll<HTMLButtonElement>("[data-step-pill]")];
 
   let activeStory = -1;
@@ -443,18 +405,9 @@ export function bootStudio(): () => void {
   let focusProcess = false;
 
   function setStory(idx: number) {
-    if (idx === activeStory) return;
+    if (idx === activeStory || !processStories[idx]) return;
     activeStory = idx;
-    const st = MORPH_STORIES[idx];
-    if (!st) return;
-    if (storyTitle) storyTitle.textContent = st.title;
-    if (storyDesc) storyDesc.textContent = st.desc;
-    if (uiWinTitle) uiWinTitle.textContent = st.win;
-    if (morphMetrics) {
-      morphMetrics.innerHTML = st.metrics
-        .map(([val, lbl]) => `<div><b>${val}</b><span>${lbl}</span></div>`)
-        .join("");
-    }
+    processStories.forEach((story, i) => { story.hidden = i !== idx; });
     stepPills.forEach((el, i) => {
       el.classList.toggle("is-active", i === idx);
       el.setAttribute("aria-pressed", String(i === idx));
@@ -497,8 +450,6 @@ export function bootStudio(): () => void {
     scrollVel = lerp(scrollVel, rawVel, 1 - Math.exp(-dt * 12));
 
     if (reduced.matches) {
-      morphFrame.style.setProperty("--chart-draw", "1");
-      morphFrame.style.setProperty("--morph-progress", "1");
       setStory(manualStory ?? 0);
       return;
     }
@@ -524,9 +475,9 @@ export function bootStudio(): () => void {
       ? p
       : lerp(trailingMorph, p, 1 - Math.exp(-dt * 13));
 
-    const copyFade = 1 - smoothstep(0.11, 0.22, p);
+    const copyFade = 1 - smoothstep(0.04, 0.17, p);
     const interior = smoothstep(0.535, 0.588, Math.min(p, trailingMorph));
-    const previewButtonOpacity = 1 - smoothstep(0.12, 0.24, p);
+    const previewButtonOpacity = 1 - smoothstep(0.03, 0.14, p);
     const pose = measureShowcasePose(p, trailingMorph, scrollVel);
     const stickyTop = runwayTop > 0 ? runwayTop : Math.min(0, runwayTop + morphGeom.travel);
     const panelTop = stickyTop + pose.y;
@@ -562,8 +513,7 @@ export function bootStudio(): () => void {
     morphSticky.style.setProperty("--ribbon-draw", ribbonEntry.toFixed(3));
 
     morphFrame.style.setProperty("--preview-opacity", (1 - interior).toFixed(3));
-    const teaserAspect = morphGeom.startW / Math.max(1, morphGeom.startH);
-    const frameAspect = lerp(teaserAspect, pose.width / pose.height, pose.opening);
+    const frameAspect = pose.width / Math.max(1, pose.height);
     const slack = 1 + (2 * (pose.sag * pose.release + pose.curl)) / Math.min(pose.width, pose.height);
     morphFrame.style.setProperty("--preview-scale-x", (slack * Math.max(1, previewAspect / frameAspect)).toFixed(3));
     morphFrame.style.setProperty("--preview-scale-y", (slack * Math.max(1, frameAspect / previewAspect)).toFixed(3));
@@ -580,7 +530,6 @@ export function bootStudio(): () => void {
     morphFrame.toggleAttribute("data-interior-open", interior > 0.08);
     morphFrame.style.setProperty("--interior-open", interior.toFixed(3));
     morphFrame.style.setProperty("--morph-progress", p.toFixed(3));
-    morphFrame.style.setProperty("--chart-draw", smoothstep(0.28, 0.82, p).toFixed(3));
 
     if (morphCanvas && morphGL && morphSurfaceDirty && interior > 0) {
       const { w, h } = morphCanvasSize;
@@ -654,7 +603,7 @@ export function bootStudio(): () => void {
     gl.viewport(0, 0, tunnelSize.w, tunnelSize.h);
     gl.uniform2f(tunnelGL.uRes, tunnelSize.w, tunnelSize.h);
     gl.uniform1f(tunnelGL.uTime, reduced.matches ? 0 : time * 0.001);
-    gl.uniform2f(tunnelGL.uMouse, heroPtr.x, heroPtr.y);
+    gl.uniform2f(tunnelGL.uMouse, 0, 0);
     gl.uniform1f(tunnelGL.uProgress, reduced.matches ? 0.5 : smoothTunnel);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
@@ -708,7 +657,6 @@ export function bootStudio(): () => void {
 
   const darkSections: Element[] = [...document.querySelectorAll("[data-dark-section]")];
   if (morphFrame) darkSections.push(morphFrame);
-  if (heroStage) darkSections.push(heroStage);
 
   const galleryRibbons = [...document.querySelectorAll<SVGSVGElement>(".section-ribbon--work, .section-ribbon--collaboration")]
     .map(element => ({ element, top: 0, height: 0 }));
@@ -716,8 +664,18 @@ export function bootStudio(): () => void {
   let lastThemeScrollY = -1;
   let themeDirty = true;
   let layoutCacheDirty = true;
+  let heroCoversHeader = false;
   let cachedMaxScroll = 1;
   let cachedDarkBands: { top: number; bottom: number; wide: boolean; dynamic: boolean; el: Element }[] = [];
+
+  const heroPanel = initHeroPanel(reduced, signal, top => {
+    if (loco?.lenisInstance) loco.lenisInstance.scrollTo(top);
+    else window.scrollTo({ top, behavior: "smooth" });
+  }, () => {
+    layoutCacheDirty = true;
+    themeDirty = true;
+    morphGeomDirty = true;
+  });
 
   function measureLayoutCache() {
     const sy = window.scrollY;
@@ -744,7 +702,6 @@ export function bootStudio(): () => void {
   window.addEventListener(
     "resize",
     () => {
-      heroSizeDirty = true;
       morphGeomDirty = true;
       tunnelSizeDirty = true;
       themeDirty = true;
@@ -775,7 +732,7 @@ export function bootStudio(): () => void {
       return;
     }
 
-    let inDark = cachedDarkBands.some(band => {
+    let inDark = heroCoversHeader || cachedDarkBands.some(band => {
       if (band.dynamic) {
         if (!morphVisible) return false;
         const r = band.el.getBoundingClientRect();
@@ -813,7 +770,11 @@ export function bootStudio(): () => void {
       curPos.y = lerp(curPos.y, curPos.ty, factor);
       cursorEl.style.transform = `translate3d(${curPos.x.toFixed(2)}px, ${curPos.y.toFixed(2)}px, 0)`;
     }
-    renderHero(time);
+    const heroDark = heroPanel?.render(dt) ?? false;
+    if (heroDark !== heroCoversHeader) {
+      heroCoversHeader = heroDark;
+      themeDirty = true;
+    }
     renderMorph(dt);
     renderTunnel(time);
     caseDetail?.render(time, dt);
