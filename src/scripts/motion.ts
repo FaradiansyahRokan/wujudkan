@@ -572,7 +572,7 @@ export function bootStudio(): () => void {
     morphFrame.style.setProperty("--preview-button-y", (1 / scaleY).toFixed(3));
     if (previewButtonOpacity > 0) {
       const buttonX = (morphGeom.startX + morphGeom.startW / 2 - pose.x) / pose.width;
-      const buttonY = (morphGeom.startY + morphGeom.startH / 2 - pose.y) / pose.height;
+      const buttonY = (morphGeom.startY + morphGeom.startH * 0.84 - pose.y) / pose.height;
       morphFrame.style.setProperty("--preview-button-left", `${(buttonX * 100).toFixed(2)}%`);
       morphFrame.style.setProperty("--preview-button-top", `${(buttonY * 100).toFixed(2)}%`);
     }

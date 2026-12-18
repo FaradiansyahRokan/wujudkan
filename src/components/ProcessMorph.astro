@@ -1,7 +1,7 @@
 ---
 import SectionRibbon from "./SectionRibbon.astro";
 import { Image } from "astro:assets";
-import preview from "../assets/karya/vellora/beranda.webp";
+import preview from "../assets/karya/rona-sela/beranda.webp";
 import { MORPH_STORIES } from "../data/studio";
 const first = MORPH_STORIES[0];
 ---
@@ -59,10 +59,16 @@ const first = MORPH_STORIES[0];
         <div class="morph-frame" id="morph-frame">
           <canvas id="morph-canvas"></canvas>
           <div class="morph-preview" aria-hidden="true">
-            <Image src={preview} alt="" widths={[480, 880, 1440]} sizes="(max-width: 960px) 92vw, 90vw" />
+            <Image
+              src={preview}
+              alt=""
+              widths={[480, 880, 1440, 1920]}
+              sizes="(max-width: 960px) 92vw, 90vw"
+              quality={88}
+            />
             <canvas class="morph-refraction"></canvas>
           </div>
-          <button type="button" class="morph-preview-button pill pill--glass" id="morph-preview-button">
+          <button type="button" class="morph-preview-button pill pill--light" id="morph-preview-button">
             <span aria-hidden="true">↓</span> Lihat proses
           </button>
           <div class="morph-interior">

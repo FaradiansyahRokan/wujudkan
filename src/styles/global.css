@@ -778,8 +778,7 @@ h1 {
   inset: 0;
   pointer-events: none;
   opacity: var(--preview-opacity, 1);
-  background: #1b5137;
-  filter: brightness(0.89) saturate(0.94);
+  background: #431c28;
   transform-origin: top left;
   transform: var(--preview-warp, none);
 }
@@ -798,13 +797,14 @@ h1 {
 .morph-preview-button {
   position: absolute;
   z-index: 5;
-  top: var(--preview-button-top, 50%);
+  top: var(--preview-button-top, 84%);
   left: var(--preview-button-left, 50%);
   translate: -50% -50%;
   scale: var(--preview-button-x, 1) var(--preview-button-y, 1);
   white-space: nowrap;
   opacity: var(--preview-button-opacity, 1);
-  background: rgba(16, 32, 25, 0.74);
+  background: #f7eee3;
+  color: #301721;
 }
 .morph-frame[data-preview-hidden] .morph-preview-button,
 .morph-frame:not([data-interior-open]) .morph-interior {
