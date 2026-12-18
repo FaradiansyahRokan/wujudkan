@@ -271,3 +271,90 @@ export function syncCanvasSize(canvas: HTMLCanvasElement, container: HTMLElement
   }
   return { w, h };
 }
+
+const REFRACTION_FS = `
+  precision mediump float;
+  uniform vec2 u_res;
+  uniform sampler2D u_image;
+  uniform vec2 u_fold;
+
+  void main() {
+    vec2 uv = gl_FragCoord.xy / u_res;
+    uv.y = 1.0 - uv.y;
+    float distance = uv.x + (1.0 - uv.y) * 0.22 - u_fold.x;
+    float envelope = exp(-distance * distance * 17.0);
+    float ripple = sin(distance * 19.0) * envelope;
+    float bend = u_fold.y * ripple;
+    vec2 sampleAt = uv + vec2(bend * 0.045, -bend * 0.077);
+    vec2 fringe = vec2(0.0032, -0.0016) * bend;
+    vec3 color = vec3(
+      texture2D(u_image, sampleAt + fringe).r,
+      texture2D(u_image, sampleAt).g,
+      texture2D(u_image, sampleAt - fringe).b
+    );
+    float light = cos(distance * 19.0) * envelope * u_fold.y;
+    color = color * (1.0 + min(light, 0.0) * 0.17) + max(light, 0.0) * 0.12;
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+export function initPreviewRefraction(canvas: HTMLCanvasElement, image: HTMLImageElement, signal: AbortSignal) {
+  const shader = initShaderCanvas(canvas, REFRACTION_FS);
+  if (!shader) return null;
+  const { gl, prog, uRes } = shader;
+  const texture = gl.createTexture();
+  if (!texture) return null;
+  const foldUniform = gl.getUniformLocation(prog, "u_fold");
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(gl.getUniformLocation(prog, "u_image"), 0);
+
+  let source = "";
+  let previousCrest = -1;
+  let previousStrength = -1;
+  let uploadFailed = false;
+  signal.addEventListener("abort", () => {
+    gl.deleteTexture(texture);
+    gl.deleteProgram(prog);
+  }, { once: true });
+
+  return {
+    draw(width: number, height: number, crest: number, strength: number) {
+      if (gl.isContextLost() || uploadFailed || !image.complete || !image.naturalWidth) return false;
+      const currentSource = image.currentSrc;
+      const sourceChanged = source !== currentSource;
+      if (sourceChanged) {
+        try {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        } catch {
+          uploadFailed = true;
+          return false;
+        }
+        source = currentSource;
+      }
+      const ratio = Math.min(0.9, 1200 / width);
+      const w = Math.max(1, Math.round(width * ratio));
+      const h = Math.max(1, Math.round(height * ratio));
+      const resized = canvas.width !== w || canvas.height !== h;
+      if (resized) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      if (sourceChanged || resized) {
+        gl.viewport(0, 0, w, h);
+        gl.uniform2f(uRes, w, h);
+      }
+      if (sourceChanged || resized || Math.abs(crest - previousCrest) > 0.001 || Math.abs(strength - previousStrength) > 0.002) {
+        gl.uniform2f(foldUniform, crest, strength);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        previousCrest = crest;
+        previousStrength = strength;
+      }
+      return true;
+    }
+  };
+}

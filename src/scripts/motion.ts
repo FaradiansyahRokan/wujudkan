@@ -1,5 +1,5 @@
 import { MORPH_STORIES } from "../data/studio";
-import { HERO_FS, MORPH_FS, TUNNEL_FS, initShaderCanvas, syncCanvasSize } from "./webgl";
+import { HERO_FS, MORPH_FS, TUNNEL_FS, initPreviewRefraction, initShaderCanvas, syncCanvasSize } from "./webgl";
 import { initUI } from "./ui";
 import { runBrandSplash } from "./splash";
 import { initBrandJourney } from "./brandJourney";
@@ -233,6 +233,8 @@ export function bootStudio(): () => void {
   const morphCopy = document.getElementById("morph-copy");
   const morphPreviewButton = document.getElementById("morph-preview-button");
   const morphPreviewImage = document.querySelector<HTMLImageElement>(".morph-preview img");
+  const morphPreviewCanvas = document.querySelector<HTMLCanvasElement>(".morph-preview canvas");
+  let previewRefraction: ReturnType<typeof initPreviewRefraction> | undefined;
   const previewAspect = Number(morphPreviewImage?.getAttribute("width")) / Number(morphPreviewImage?.getAttribute("height")) || 1;
   const morphCanvas = document.getElementById("morph-canvas") as HTMLCanvasElement | null;
   const morphGL = morphCanvas ? initShaderCanvas(morphCanvas, MORPH_FS) : null;
@@ -242,6 +244,7 @@ export function bootStudio(): () => void {
   let morphCanvasSize = { w: 1, h: 1 };
   let morphSurfaceDirty = true;
   let morphPathFlat = false;
+  let morphCoversHeader = false;
   let morphGeom = {
     startX: 0,
     startY: 0,
@@ -296,36 +299,41 @@ export function bootStudio(): () => void {
     const right = startX + startW;
     const bottom = startY + startH;
 
-    // The tip lifts in place. The free edge follows the pull before the base drops under it.
-    const pitch = smoothstep(0.022, 0.132, progress) * (1 - smoothstep(0.23, 0.39, progress));
-    const pull = smoothstep(0.12, 0.36, progress);
-    const rightEdge = smoothstep(0.195, 0.445, follow);
-    const upperEdge = smoothstep(0.22, 0.44, follow);
-    const rightDrop = smoothstep(0.265, 0.46, follow);
-    const leftDrop = smoothstep(0.30, 0.48, follow);
+    // The pull finishes before the base lets go. The drop then travels right to left.
+    const pitch = smoothstep(0.022, 0.126, progress) * (1 - smoothstep(0.31, 0.44, follow));
+    const pull = smoothstep(0.12, 0.305, progress);
+    const rightEdge = smoothstep(0.34, 0.515, follow);
+    const upperEdge = smoothstep(0.32, 0.48, follow);
+    const rightDrop = smoothstep(0.365, 0.53, follow);
+    const leftDrop = smoothstep(0.414, 0.565, follow);
     const tension = Math.max(0, pull - rightEdge);
     const lift = Math.min(86, startH * 0.27, Math.max(26, startY - 51));
-    const sag = Math.min(42, startH * 0.12) * tension * (1 + Math.max(0, velocity) * 0.2);
-    const topRightX = lerp(right, endW, pull);
-    const bottomRightX = lerp(right, endW, rightEdge) - Math.min(32, startW * 0.085) * tension;
+    const release = smoothstep(0.345, 0.425, follow) * (1 - smoothstep(0.462, 0.567, follow));
+    const crest = lerp(1.16, 0.18, smoothstep(0.325, 0.565, follow));
+    const curl = Math.min(57, startH * 0.25) * release;
+    const sag = Math.min(30, startH * 0.11) * tension + curl * 0.45;
+    const overhang = Math.max(0, 10 - (endW - right)) * pull * (1 - rightEdge);
+    const topRightX = lerp(right, endW, pull) + overhang;
+    const bottomRightX = lerp(right, endW, rightEdge) - Math.min(37, startW * 0.10) * release;
     const topRightY = lerp(startY, topMargin, pull) - lift * pitch;
     const topLeftY = lerp(startY, topMargin, upperEdge);
-    const bottomRightY = lerp(bottom, topMargin + endH, rightDrop) - sag * 0.36;
+    const bottomRightY = lerp(bottom, topMargin + endH, rightDrop);
     const bottomLeftY = lerp(bottom, topMargin + endH, leftDrop);
     const x = lerp(startX, 0, upperEdge);
     const y = Math.min(topLeftY, topRightY);
     const width = Math.max(topRightX, bottomRightX) - x;
-    const height = Math.max(bottomRightY, bottomLeftY) + sag - y;
+    const height = Math.max(bottomRightY, bottomLeftY) + release * sag + curl - y;
 
     return {
-      x, y, width, height, sag,
+      x, y, width, height, sag, curl, crest, release,
+      refraction: Math.min(1, pitch * 0.24 + release * (0.82 + Math.max(0, velocity) * 0.18)),
       corners: [[x, topLeftY], [topRightX, topRightY], [bottomRightX, bottomRightY], [x, bottomLeftY]],
-      curved: Math.max(progress, follow) > 0.022 && Math.min(progress, follow) < 0.48
+      curved: Math.max(progress, follow) > 0.022 && Math.min(progress, follow) < 0.567
     };
   }
 
   function buildShowcasePath(pose: ReturnType<typeof measureShowcasePose>, scaleX: number, scaleY: number): string {
-    const { x, y, sag, corners } = pose;
+    const { x, y, sag, curl, crest, release, corners } = pose;
     const point = (px: number, py: number) => `${((px - x) / scaleX).toFixed(2)} ${((py - y) / scaleY).toFixed(2)}`;
     const inset = (a: number[], b: number[]) => {
       const length = Math.hypot((b[0] - a[0]) / scaleX, (b[1] - a[1]) / scaleY);
@@ -333,22 +341,39 @@ export function bootStudio(): () => void {
       return [lerp(a[0], b[0], fraction), lerp(a[1], b[1], fraction)] as const;
     };
 
-    // Rounded corners share endpoints with the bowed edges for a continuous silhouette.
+    // Trace the traveling crest and trough with tangent-matched cubic segments.
     const path = [`M ${point(...inset(corners[0], corners[1]))}`];
     for (let index = 0; index < 4; index++) {
       const from = corners[index];
       const to = corners[(index + 1) % 4];
-      const after = corners[(index + 2) % 4];
       const start = inset(from, to);
       const end = inset(to, from);
-      const bowX = index === 1 ? -sag * 0.48 : 0;
-      const bowY = index === 2 ? sag : 0;
-      // Keep most of the top edge still during the pitch; concentrate the bend near the tip.
-      const firstY = index === 0 ? 0.06 : 0.33;
-      const secondY = index === 0 ? 0.43 : 0.67;
-      const first = point(lerp(start[0], end[0], 0.33) + bowX, lerp(start[1], end[1], firstY) + bowY);
-      const second = point(lerp(start[0], end[0], 0.67) + bowX, lerp(start[1], end[1], secondY) + bowY);
-      path.push(`C ${first}, ${second}, ${point(...end)} Q ${point(to[0], to[1])}, ${point(...inset(to, after))}`);
+      const segments = index % 2 === 0 ? 8 : 4;
+      const samples = Array.from({ length: segments + 1 }, (_, step) => {
+        const t = step / segments;
+        const across = index === 0 ? t + 0.22 : 1 - t;
+        const distance = across - crest;
+        const wave = Math.sin(distance * 19) * Math.exp(-distance * distance * 17);
+        const edges = Math.sin(Math.PI * t);
+        const horizontal = index === 1 ? -sag * 0.67 * edges : 0;
+        const vertical = index === 2
+          ? (sag * release + curl * wave) * edges
+          : index === 0 ? curl * (0.4 + wave * 0.4) * edges : 0;
+        return [
+          lerp(start[0], end[0], t) + horizontal,
+          lerp(start[1], end[1], index === 0 ? t ** 2.2 : t) + vertical
+        ];
+      });
+      for (let step = 0; step < samples.length - 1; step++) {
+        const a = samples[step];
+        const b = samples[step + 1];
+        const before = samples[Math.max(0, step - 1)];
+        const after = samples[Math.min(samples.length - 1, step + 2)];
+        const first = point(a[0] + (b[0] - before[0]) / 6, a[1] + (b[1] - before[1]) / 6);
+        const second = point(b[0] - (after[0] - a[0]) / 6, b[1] - (after[1] - a[1]) / 6);
+        path.push(`C ${first}, ${second}, ${point(b[0], b[1])}`);
+      }
+      path.push(`Q ${point(to[0], to[1])}, ${point(...inset(to, corners[(index + 2) % 4]))}`);
     }
     return path.join(" ") + " Z";
   }
@@ -445,7 +470,7 @@ export function bootStudio(): () => void {
   morphPreviewButton?.addEventListener("click", () => {
     if (!morphRunway || reduced.matches) return;
     if (morphGeomDirty) measureMorphGeom();
-    const top = morphGeom.runwayDocTop + morphGeom.travel * 0.51;
+    const top = morphGeom.runwayDocTop + morphGeom.travel * 0.60;
     focusProcess = true;
     if (loco?.lenisInstance) loco.lenisInstance.scrollTo(top);
     else window.scrollTo({ top, behavior: "smooth" });
@@ -486,9 +511,16 @@ export function bootStudio(): () => void {
       : lerp(trailingMorph, p, 1 - Math.exp(-dt * 13));
 
     const copyFade = 1 - smoothstep(0.13, 0.25, p);
-    const interior = smoothstep(0.445, 0.50, Math.min(p, trailingMorph));
+    const interior = smoothstep(0.535, 0.588, Math.min(p, trailingMorph));
     const previewButtonOpacity = 1 - smoothstep(0.12, 0.24, p);
     const pose = measureShowcasePose(p, trailingMorph, scrollVel);
+    const stickyTop = runwayTop > 0 ? runwayTop : Math.min(0, runwayTop + morphGeom.travel);
+    const panelTop = stickyTop + pose.y;
+    const coversHeader = panelTop <= 58 && panelTop + pose.height >= 18 && pose.width > window.innerWidth * 0.6;
+    if (coversHeader !== morphCoversHeader) {
+      morphCoversHeader = coversHeader;
+      themeDirty = true;
+    }
     const scaleX = Math.max(0.01, pose.width / morphGeom.endW);
     const scaleY = Math.max(0.01, pose.height / morphGeom.endH);
 
@@ -504,13 +536,20 @@ export function bootStudio(): () => void {
       morphFrame.style.clipPath = "";
       morphFrame.style.removeProperty("--preview-warp");
     }
+    if (pose.refraction > 0.008 && previewRefraction === undefined && morphPreviewCanvas && morphPreviewImage) {
+      previewRefraction = initPreviewRefraction(morphPreviewCanvas, morphPreviewImage, signal);
+    }
+    const refracting = pose.refraction > 0.008 && previewRefraction?.draw(
+      morphGeom.endW, morphGeom.endH, pose.crest, pose.refraction
+    );
+    morphFrame.toggleAttribute("data-preview-refracting", Boolean(refracting));
 
     const ribbonEntry = smoothstep(window.innerHeight * 0.96, 0, runwayTop);
     morphSticky.style.setProperty("--ribbon-draw", ribbonEntry.toFixed(3));
 
     morphFrame.style.setProperty("--preview-opacity", (1 - interior).toFixed(3));
     const frameAspect = pose.width / pose.height;
-    const slack = 1 + (2 * pose.sag) / Math.min(pose.width, pose.height);
+    const slack = 1 + (2 * (pose.sag * pose.release + pose.curl)) / Math.min(pose.width, pose.height);
     morphFrame.style.setProperty("--preview-scale-x", (slack * Math.max(1, previewAspect / frameAspect)).toFixed(3));
     morphFrame.style.setProperty("--preview-scale-y", (slack * Math.max(1, frameAspect / previewAspect)).toFixed(3));
     morphFrame.style.setProperty("--preview-button-opacity", previewButtonOpacity.toFixed(3));
@@ -539,7 +578,7 @@ export function bootStudio(): () => void {
       morphCopy.style.visibility = copyFade > 0.06 ? "visible" : "hidden";
     }
 
-    const storyIdx = manualStory !== null ? manualStory : p < 0.52 ? 0 : p < 0.78 ? 1 : 2;
+    const storyIdx = manualStory !== null ? manualStory : p < 0.63 ? 0 : p < 0.82 ? 1 : 2;
     setStory(storyIdx);
     if (focusProcess && interior > 0.95) {
       focusProcess = false;
