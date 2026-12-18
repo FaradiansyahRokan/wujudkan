@@ -55,10 +55,6 @@ body {
   html.has-custom-cursor * {
     cursor: none !important;
   }
-  html.has-custom-cursor textarea,
-  html.has-custom-cursor input {
-    cursor: text !important;
-  }
 }
 h1, h2, h3, h4, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
@@ -144,6 +140,17 @@ body::after {
   height: 32px;
   background: rgba(10, 16, 13, 0.14);
   border: 1.5px solid #0a100d;
+}
+.cursor-follower.is-text:not(.is-label) .cursor-pill {
+  min-width: 2.5px;
+  height: 24px;
+  border-radius: 999px;
+  background: #0a100d;
+  border: 0;
+  box-shadow: 0 2px 8px rgba(7, 13, 11, 0.18);
+}
+.cursor-follower.is-on-dark.is-text:not(.is-label) .cursor-pill {
+  background: var(--lime);
 }
 .cursor-follower.is-pressed .cursor-pill {
   transform: translate(-50%, -50%) scale(0.84);

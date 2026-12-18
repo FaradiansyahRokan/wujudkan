@@ -177,13 +177,17 @@ export function bootStudio(): () => void {
       const labelTarget = node?.closest<HTMLElement>("[data-cursor]");
       if (labelTarget) {
         cursorEl.classList.add("is-label");
-        cursorEl.classList.remove("is-hover");
+        cursorEl.classList.remove("is-hover", "is-text");
         cursorPill.textContent = labelTarget.dataset.cursor ?? "";
         return;
       }
       cursorEl.classList.remove("is-label");
       cursorPill.textContent = "";
-      const interactive = node?.closest("a, button, [role='button'], .step-pill");
+      const textInput = node?.closest(
+        "textarea, input:not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']):not([type='reset']), [contenteditable='true']"
+      );
+      cursorEl.classList.toggle("is-text", Boolean(textInput));
+      const interactive = !textInput && node?.closest("a, button, [role='button'], .step-pill");
       cursorEl.classList.toggle("is-hover", Boolean(interactive));
     };
 
