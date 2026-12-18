@@ -51,10 +51,14 @@ const letters = Array.from("wujudkan");
     }
 
     document.documentElement.setAttribute("data-brand-splash", "");
+    if (window.scrollY < 24 && !document.documentElement.classList.contains("is-case-page")) {
+      document.documentElement.setAttribute("data-hero-intro", "stage");
+    }
     // Keep the page usable even if the bundled motion script fails to load.
     window.setTimeout(() => {
       if (!splash.isConnected) return;
       document.documentElement.removeAttribute("data-brand-splash");
+      document.documentElement.removeAttribute("data-hero-intro");
       splash.remove();
     }, 3000);
   })();

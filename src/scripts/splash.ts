@@ -42,7 +42,7 @@ function markPath(radius: number, point: number) {
   return `M0 -${r} ${turn} V0 A${r} ${r} 0 0 1 0 ${r} A${r} ${r} 0 0 1 -${r} 0 A${r} ${r} 0 0 1 0 -${r}Z`;
 }
 
-export function runBrandSplash(reducedMotion: MediaQueryList) {
+export function runBrandSplash(reducedMotion: MediaQueryList, onFinish?: () => void) {
   const splash = document.querySelector<HTMLElement>("#preloader");
   const target = document.querySelector<HTMLElement>(".site-header .wordmark-dot");
   const anchor = splash?.querySelector(".preloader-seed-anchor");
@@ -71,6 +71,7 @@ export function runBrandSplash(reducedMotion: MediaQueryList) {
       root.removeAttribute("data-brand-splash");
       splash.remove();
     }
+    onFinish?.();
   }
   const listeners = new AbortController();
 

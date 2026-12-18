@@ -32,7 +32,76 @@ export function bootStudio(): () => void {
   const { signal } = ac;
   const observers: IntersectionObserver[] = [];
 
-  const stopSplash = runBrandSplash(reduced);
+  const doc = document.documentElement;
+  const heroTitle = document.getElementById("hero-title");
+  const heroIntroTimers: number[] = [];
+  let heroIntroDone = false;
+  let heroIntroStarted = false;
+
+  const clearHeroIntroTimers = () => {
+    while (heroIntroTimers.length) window.clearTimeout(heroIntroTimers.pop());
+  };
+
+  const finishHeroIntro = () => {
+    if (heroIntroDone) return;
+    heroIntroDone = true;
+    clearHeroIntroTimers();
+    doc.removeAttribute("data-hero-intro");
+    heroTitle?.style.removeProperty("--hero-intro-y");
+    heroTitle?.style.removeProperty("--hero-intro-scale");
+  };
+
+  const measureHeroIntro = () => {
+    if (!heroTitle) return;
+    const naturalCenter = heroTitle.offsetTop + heroTitle.offsetHeight * 0.5;
+    const introY = Math.max(0, window.innerHeight * 0.48 - naturalCenter);
+    const maxScale = heroTitle.offsetWidth > 0 ? Math.min(1.1, (window.innerWidth * 0.92) / heroTitle.offsetWidth) : 1.06;
+    const introScale = Math.max(1.02, Math.min(1.1, maxScale));
+    heroTitle.style.setProperty("--hero-intro-y", `${introY.toFixed(1)}px`);
+    heroTitle.style.setProperty("--hero-intro-scale", introScale.toFixed(3));
+  };
+
+  const startHeroIntro = () => {
+    if (heroIntroStarted || heroIntroDone) return;
+    heroIntroStarted = true;
+    if (reduced.matches || !heroTitle || window.scrollY > 24 || !doc.hasAttribute("data-hero-intro")) {
+      finishHeroIntro();
+      return;
+    }
+    measureHeroIntro();
+    const fastReveal = () => {
+      if (heroIntroDone) return;
+      const state = doc.getAttribute("data-hero-intro");
+      if (!state || state === "reveal") return;
+      clearHeroIntroTimers();
+      doc.setAttribute("data-hero-intro", "reveal");
+      heroIntroTimers.push(window.setTimeout(finishHeroIntro, 760));
+    };
+    window.addEventListener("wheel", fastReveal, { passive: true, once: true, signal });
+    window.addEventListener("touchstart", fastReveal, { passive: true, once: true, signal });
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape" || e.key === "Tab") fastReveal();
+    }, { signal });
+
+    // Beat 1: hold centered headline -> Beat 2: pull back into default position
+    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "settle"), 520));
+    // Beat 3: green underline draws left -> right under "diluncurkan"
+    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "underline"), 1180));
+    // Beat 4: period "." pops up from the right tip of the underline
+    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "period"), 1620));
+    // Beat 5: lead copy + CTA + green artwork rise smoothly into default scroll-ready state
+    heroIntroTimers.push(window.setTimeout(() => doc.setAttribute("data-hero-intro", "reveal"), 1980));
+    // Beat 6: hand off cleanly with zero lingering transforms
+    heroIntroTimers.push(window.setTimeout(finishHeroIntro, 2860));
+  };
+
+  if (doc.hasAttribute("data-hero-intro")) {
+    if (reduced.matches || !heroTitle || window.scrollY > 24) finishHeroIntro();
+    else measureHeroIntro();
+  }
+  signal.addEventListener("abort", finishHeroIntro, { once: true });
+
+  const stopSplash = runBrandSplash(reduced, startHeroIntro);
   const brandJourney = initBrandJourney(reduced);
   initProjectTransitions(reduced, signal);
   const caseDetail = initCaseDetail(reduced, signal);
