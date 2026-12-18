@@ -39,7 +39,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     portfolio: {
       cover: avelaCover,
       coverAlt: "Mockup website Rona Avela dengan palet krem dan terakota.",
-      background: "#ece4d9",
+      background: "linear-gradient(135deg, #eee2d1 0%, #c18e73 55%, #694334 100%)",
       gallery: [
         { image: avelaHome, caption: "Beranda", alt: "Beranda Rona Avela dengan potret dan tombol untuk membuat janji." },
         { image: avelaTreatments, caption: "Katalog perawatan", alt: "Katalog Rona Avela dengan kategori dan daftar pilihan perawatan." },
@@ -62,7 +62,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     portfolio: {
       cover: velloraCover,
       coverAlt: "Mockup website Vellora dengan palet burgundi dan foto interior studio.",
-      background: "#3f0f20",
+      background: "linear-gradient(135deg, #331221 0%, #76394b 56%, #bb8574 100%)",
       gallery: [
         { image: velloraHome, caption: "Beranda", alt: "Beranda Vellora dengan foto meja resepsionis dan tautan untuk melihat pilihan perawatan." },
         { image: velloraTreatments, caption: "Perawatan dan jadwal dokter", alt: "Pilihan perawatan dan dua kartu dokter dengan jadwal praktik di Vellora." },
@@ -85,7 +85,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     portfolio: {
       cover: selaCover,
       coverAlt: "Mockup Rona Sela yang menampilkan beranda, foto ruang klinik, dan palet warna.",
-      background: "#f0e7dd",
+      background: "linear-gradient(135deg, #f0e4dc 0%, #c99b9e 54%, #783f4f 100%)",
       gallery: [
         { image: selaHome, caption: "Beranda", alt: "Beranda Rona Sela dengan potret dan sapaan Kulit lagi rewel? Yuk, ngobrol." },
         { image: selaInterior, caption: "Interior dan kunjungan pertama", alt: "Foto interior klinik dan panduan untuk pengunjung pertama Rona Sela." },

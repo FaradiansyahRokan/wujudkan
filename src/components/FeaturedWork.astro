@@ -55,15 +55,14 @@ import { PROJECTS } from "../data/studio";
   </div>
 
   <div class="work-grid">
-    {PROJECTS.map(project => (
+    {PROJECTS.map((project, index) => (
       <a
         href={`/karya/${project.slug}`}
         class:list={[
           "project-card",
           {
-            "project-card--portfolio": Boolean(project.portfolio),
-            "project-card--featured": !project.portfolio && (project.id === 0 || project.id === 3),
-            "project-card--stagger": !project.portfolio && project.id === 2
+            "project-card--featured": project.portfolio ? index === 0 : project.id === 0 || project.id === 3,
+            "project-card--stagger": project.portfolio ? index === 2 : project.id === 2
           }
         ]}
         data-card
@@ -71,18 +70,20 @@ import { PROJECTS } from "../data/studio";
         data-cursor="LIHAT ↗"
       >
         <div
-          class:list={["project-media", project.portfolio ? "project-media--portfolio" : project.mediaClass]}
-          style={project.portfolio && { backgroundColor: project.portfolio.background }}
+          class:list={["project-media", !project.portfolio && project.mediaClass]}
+          style={project.portfolio && { background: project.portfolio.background }}
         >
           <div class="project-sheen" aria-hidden="true"></div>
           {project.portfolio ? (
-            <Image
-              class="project-cover"
-              src={project.portfolio.cover}
-              alt=""
-              widths={[400, 640, 880, 1200]}
-              sizes="(max-width: 960px) 92vw, 33vw"
-            />
+            <div class="mock-window mock-window--image">
+              <Image
+                class="project-cover"
+                src={project.portfolio.cover}
+                alt=""
+                widths={[400, 640, 880, 1200, 1600]}
+                sizes={index === 0 ? "(max-width: 960px) 75vw, 58vw" : "(max-width: 960px) 75vw, 39vw"}
+              />
+            </div>
           ) : <div
             class:list={[
               "mock-window",

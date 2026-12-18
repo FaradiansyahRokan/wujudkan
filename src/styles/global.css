@@ -1008,11 +1008,10 @@ h1 {
 
 .work-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(2.6rem, 5vw, 5rem) clamp(1.5rem, 2.8vw, 2.8rem);
 }
 .project-card {
-  grid-column: span 3;
   display: flex;
   flex-direction: column;
   gap: 1.05rem;
@@ -1023,7 +1022,6 @@ h1 {
   transition: transform 0.85s var(--ease-out), opacity 0.85s var(--ease-out);
 }
 .project-card.in-view { --card-y: 0px; --card-tilt: 0deg; --card-op: 1; }
-.project-card--portfolio { grid-column: span 2; }
 
 .project-media {
   position: relative;
@@ -1043,18 +1041,6 @@ h1 {
   inset: 0;
   background: radial-gradient(circle at 22% 14%, rgba(255, 255, 255, 0.26), transparent 55%);
   pointer-events: none;
-}
-
-.project-media--portfolio {
-  aspect-ratio: 16 / 9;
-  padding: 0;
-}
-.project-media--portfolio::after { content: none; }
-.project-cover {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 
 .pm-1 { background: linear-gradient(135deg, #c5d6af 0%, #7d9b6f 52%, #294133 100%); }
@@ -1077,6 +1063,25 @@ h1 {
   overflow: hidden;
 }
 .project-card:hover .mock-window { transform: scale(1.04) translateY(-4px); }
+.mock-window--image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+.project-cover {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+  box-shadow: 0 24px 50px rgba(7, 13, 11, 0.28);
+}
 .mock-window--dark { background: #0d131d; color: #edf1f7; border: 1px solid rgba(255, 255, 255, 0.1); }
 .mock-top {
   display: flex;
@@ -1817,7 +1822,6 @@ dialog textarea {
   .morph-center { grid-template-columns: 1fr; gap: 1rem; }
   .ui-grid { grid-template-columns: 1fr; }
   .work-grid, .glance-grid, .collab-grid, .guarantee-strip { grid-template-columns: 1fr; }
-  .project-card { grid-column: 1 / -1; }
   .guarantee-col { border-right: 0; padding-right: 0; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
   .guarantee-col:last-child { border-bottom: 0; padding-bottom: 0; }
   .project-card--featured .project-media { aspect-ratio: 16 / 10.5; }
