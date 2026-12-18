@@ -291,36 +291,36 @@ export function bootStudio(): () => void {
     morphGeomDirty = false;
   }
 
-  function measureShowcasePose(progress: number, velocity: number) {
+  function measureShowcasePose(progress: number, follow: number, velocity: number) {
     const { startX, startY, startW, startH, topMargin, endW, endH } = morphGeom;
     const right = startX + startW;
     const bottom = startY + startH;
 
-    // Lift one corner, then let the attached edges take up the slack in order.
-    const pitch = smoothstep(0.018, 0.115, progress) * (1 - smoothstep(0.20, 0.38, progress));
-    const pull = smoothstep(0.07, 0.33, progress);
-    const upperEdge = smoothstep(0.13, 0.40, progress);
-    const lowerEdge = smoothstep(0.15, 0.43, progress);
-    const trailingCorner = smoothstep(0.22, 0.47, progress);
-    const tension = Math.max(pitch * 0.45, pull - lowerEdge);
-    const lift = Math.min(64, startH * 0.18, Math.max(14, startY - 54));
-    const sag = Math.min(30, startH * 0.085) * tension * (1 + Math.max(0, velocity) * 0.25);
-
+    // The tip lifts in place. The free edge follows the pull before the base drops under it.
+    const pitch = smoothstep(0.022, 0.132, progress) * (1 - smoothstep(0.23, 0.39, progress));
+    const pull = smoothstep(0.12, 0.36, progress);
+    const rightEdge = smoothstep(0.195, 0.445, follow);
+    const upperEdge = smoothstep(0.22, 0.44, follow);
+    const rightDrop = smoothstep(0.265, 0.46, follow);
+    const leftDrop = smoothstep(0.30, 0.48, follow);
+    const tension = Math.max(0, pull - rightEdge);
+    const lift = Math.min(86, startH * 0.27, Math.max(26, startY - 51));
+    const sag = Math.min(42, startH * 0.12) * tension * (1 + Math.max(0, velocity) * 0.2);
     const topRightX = lerp(right, endW, pull);
-    const bottomRightX = lerp(right, endW, lowerEdge) - Math.min(26, startW * 0.065) * tension;
+    const bottomRightX = lerp(right, endW, rightEdge) - Math.min(32, startW * 0.085) * tension;
     const topRightY = lerp(startY, topMargin, pull) - lift * pitch;
     const topLeftY = lerp(startY, topMargin, upperEdge);
-    const bottomRightY = lerp(bottom, topMargin + endH, lowerEdge) - sag * 0.55;
-    const bottomLeftY = lerp(bottom, topMargin + endH, trailingCorner);
+    const bottomRightY = lerp(bottom, topMargin + endH, rightDrop) - sag * 0.36;
+    const bottomLeftY = lerp(bottom, topMargin + endH, leftDrop);
     const x = lerp(startX, 0, upperEdge);
     const y = Math.min(topLeftY, topRightY);
-    const width = topRightX - x;
+    const width = Math.max(topRightX, bottomRightX) - x;
     const height = Math.max(bottomRightY, bottomLeftY) + sag - y;
 
     return {
       x, y, width, height, sag,
       corners: [[x, topLeftY], [topRightX, topRightY], [bottomRightX, bottomRightY], [x, bottomLeftY]],
-      curved: progress > 0.018 && progress < 0.47
+      curved: Math.max(progress, follow) > 0.022 && Math.min(progress, follow) < 0.48
     };
   }
 
@@ -341,10 +341,13 @@ export function bootStudio(): () => void {
       const after = corners[(index + 2) % 4];
       const start = inset(from, to);
       const end = inset(to, from);
-      const bowX = index === 1 ? -sag * 0.65 : 0;
-      const bowY = index === 0 || index === 2 ? sag : 0;
-      const first = point(lerp(start[0], end[0], 0.33) + bowX, lerp(start[1], end[1], 0.33) + bowY);
-      const second = point(lerp(start[0], end[0], 0.67) + bowX, lerp(start[1], end[1], 0.67) + bowY);
+      const bowX = index === 1 ? -sag * 0.48 : 0;
+      const bowY = index === 2 ? sag : 0;
+      // Keep most of the top edge still during the pitch; concentrate the bend near the tip.
+      const firstY = index === 0 ? 0.06 : 0.33;
+      const secondY = index === 0 ? 0.43 : 0.67;
+      const first = point(lerp(start[0], end[0], 0.33) + bowX, lerp(start[1], end[1], firstY) + bowY);
+      const second = point(lerp(start[0], end[0], 0.67) + bowX, lerp(start[1], end[1], secondY) + bowY);
       path.push(`C ${first}, ${second}, ${point(...end)} Q ${point(to[0], to[1])}, ${point(...inset(to, after))}`);
     }
     return path.join(" ") + " Z";
@@ -403,6 +406,7 @@ export function bootStudio(): () => void {
   let manualStory: number | null = null;
   let manualStoryScroll = 0;
   let smoothMorph = 0;
+  let trailingMorph = 0;
   let prevScrollY = window.scrollY;
   let scrollVel = 0;
   let focusProcess = false;
@@ -477,11 +481,14 @@ export function bootStudio(): () => void {
       ? rawProgress
       : lerp(smoothMorph, rawProgress, 1 - Math.exp(-dt * 11));
     const p = smoothMorph;
+    trailingMorph = Math.abs(trailingMorph - p) < 0.001
+      ? p
+      : lerp(trailingMorph, p, 1 - Math.exp(-dt * 13));
 
-    const copyFade = 1 - smoothstep(0.065, 0.19, p);
-    const interior = smoothstep(0.41, 0.50, p);
-    const previewButtonOpacity = 1 - smoothstep(0.085, 0.21, p);
-    const pose = measureShowcasePose(p, scrollVel);
+    const copyFade = 1 - smoothstep(0.13, 0.25, p);
+    const interior = smoothstep(0.445, 0.50, Math.min(p, trailingMorph));
+    const previewButtonOpacity = 1 - smoothstep(0.12, 0.24, p);
+    const pose = measureShowcasePose(p, trailingMorph, scrollVel);
     const scaleX = Math.max(0.01, pose.width / morphGeom.endW);
     const scaleY = Math.max(0.01, pose.height / morphGeom.endH);
 
@@ -499,7 +506,7 @@ export function bootStudio(): () => void {
     }
 
     const ribbonEntry = smoothstep(window.innerHeight * 0.96, 0, runwayTop);
-    morphSticky.style.setProperty("--ribbon-draw", (0.54 * ribbonEntry + 0.46 * smoothstep(0, 0.095, p)).toFixed(3));
+    morphSticky.style.setProperty("--ribbon-draw", ribbonEntry.toFixed(3));
 
     morphFrame.style.setProperty("--preview-opacity", (1 - interior).toFixed(3));
     const frameAspect = pose.width / pose.height;
@@ -534,7 +541,7 @@ export function bootStudio(): () => void {
 
     const storyIdx = manualStory !== null ? manualStory : p < 0.52 ? 0 : p < 0.78 ? 1 : 2;
     setStory(storyIdx);
-    if (focusProcess && p >= 0.49) {
+    if (focusProcess && interior > 0.95) {
       focusProcess = false;
       stepPills[storyIdx]?.focus({ preventScroll: true });
     }

@@ -169,7 +169,9 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
 
     track.style.transform = `translate3d(${(-currentX).toFixed(2)}px, 0, 0)`;
     const speed = Math.abs(currentX - before) / Math.max(dt, 1 / 120);
-    blur = lerp(blur, clamp((speed - 120) / 510, 0, 7), 1 - Math.exp(-dt * 17));
+    const targetBlur = clamp((speed - 64) / 224, 0, 16);
+    const response = targetBlur > blur ? 23 : 14;
+    blur = lerp(blur, targetBlur, 1 - Math.exp(-dt * response));
     paintBlur(blur > 0.18 ? blur : 0);
 
     const pct = maxScroll > 0 ? clamp(currentX / maxScroll) : 0;
