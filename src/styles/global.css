@@ -691,7 +691,7 @@ h1 {
 .in-view .mask-line > span { transform: translateY(0); }
 .in-view .mask-line:nth-child(2) > span { transition-delay: 0.09s; }
 
-.morph-runway { position: relative; z-index: 2; height: 290svh; }
+.morph-runway { position: relative; z-index: 2; height: 350svh; }
 .morph-sticky {
   position: sticky;
   top: 0;
@@ -788,8 +788,8 @@ h1 {
 .morph-preview-button {
   position: absolute;
   z-index: 5;
-  top: 50%;
-  left: 50%;
+  top: var(--preview-button-top, 50%);
+  left: var(--preview-button-left, 50%);
   translate: -50% -50%;
   scale: var(--preview-button-x, 1) var(--preview-button-y, 1);
   white-space: nowrap;

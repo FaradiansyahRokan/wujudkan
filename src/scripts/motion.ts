@@ -299,23 +299,26 @@ export function bootStudio(): () => void {
     const right = startX + startW;
     const bottom = startY + startH;
 
-    // The pull finishes before the base lets go. The drop then travels right to left.
+    // Let the corner lead with a short pull. The full width opens with the falling edge.
     const pitch = smoothstep(0.022, 0.126, progress) * (1 - smoothstep(0.31, 0.44, follow));
-    const pull = smoothstep(0.12, 0.305, progress);
+    const pull = smoothstep(0.115, 0.315, progress);
+    const opening = smoothstep(0.34, 0.494, follow);
     const rightEdge = smoothstep(0.34, 0.515, follow);
     const upperEdge = smoothstep(0.32, 0.48, follow);
     const rightDrop = smoothstep(0.365, 0.53, follow);
     const leftDrop = smoothstep(0.414, 0.565, follow);
-    const tension = Math.max(0, pull - rightEdge);
-    const lift = Math.min(86, startH * 0.27, Math.max(26, startY - 51));
+    const spread = Math.max(0, endW - right);
+    const reach = Math.min(spread * 0.38, startW * 0.20, 142) * pull;
+    const lead = lerp(reach, spread, opening);
+    const tension = Math.max(0, lead / Math.max(1, spread) - rightEdge);
+    const lift = Math.min(44, startH * 0.15, Math.max(18, startY - 77));
     const release = smoothstep(0.345, 0.425, follow) * (1 - smoothstep(0.462, 0.567, follow));
     const crest = lerp(1.16, 0.18, smoothstep(0.325, 0.565, follow));
     const curl = Math.min(57, startH * 0.25) * release;
     const sag = Math.min(30, startH * 0.11) * tension + curl * 0.45;
-    const overhang = Math.max(0, 10 - (endW - right)) * pull * (1 - rightEdge);
-    const topRightX = lerp(right, endW, pull) + overhang;
+    const topRightX = right + lead;
     const bottomRightX = lerp(right, endW, rightEdge) - Math.min(37, startW * 0.10) * release;
-    const topRightY = lerp(startY, topMargin, pull) - lift * pitch;
+    const topRightY = lerp(startY, topMargin, opening) - lift * pitch;
     const topLeftY = lerp(startY, topMargin, upperEdge);
     const bottomRightY = lerp(bottom, topMargin + endH, rightDrop);
     const bottomLeftY = lerp(bottom, topMargin + endH, leftDrop);
@@ -325,8 +328,8 @@ export function bootStudio(): () => void {
     const height = Math.max(bottomRightY, bottomLeftY) + release * sag + curl - y;
 
     return {
-      x, y, width, height, sag, curl, crest, release,
-      refraction: Math.min(1, pitch * 0.24 + release * (0.82 + Math.max(0, velocity) * 0.18)),
+      x, y, width, height, sag, curl, crest, release, opening,
+      refraction: Math.min(1, pitch * 0.13 + release * (0.82 + Math.max(0, velocity) * 0.18)),
       corners: [[x, topLeftY], [topRightX, topRightY], [bottomRightX, bottomRightY], [x, bottomLeftY]],
       curved: Math.max(progress, follow) > 0.022 && Math.min(progress, follow) < 0.567
     };
@@ -502,15 +505,20 @@ export function bootStudio(): () => void {
     if (manualStory !== null && Math.abs(sy - manualStoryScroll) > morphGeom.travel * 0.06) {
       manualStory = null;
     }
-    smoothMorph = Math.abs(smoothMorph - rawProgress) < 0.001
-      ? rawProgress
-      : lerp(smoothMorph, rawProgress, 1 - Math.exp(-dt * 11));
+    const delta = rawProgress - smoothMorph;
+    const shapingPanel = Math.min(rawProgress, smoothMorph) < 0.60;
+    const response = 1 - Math.exp(-dt * (shapingPanel ? 7.5 : 11));
+    // A wheel flick can move the scroll target immediately, but the sheet follows at a bounded speed.
+    const maxStep = shapingPanel ? dt * 0.92 : 1;
+    smoothMorph += Math.abs(delta) < 0.001
+      ? delta
+      : clamp(delta * response, -maxStep, maxStep);
     const p = smoothMorph;
     trailingMorph = Math.abs(trailingMorph - p) < 0.001
       ? p
       : lerp(trailingMorph, p, 1 - Math.exp(-dt * 13));
 
-    const copyFade = 1 - smoothstep(0.13, 0.25, p);
+    const copyFade = 1 - smoothstep(0.11, 0.22, p);
     const interior = smoothstep(0.535, 0.588, Math.min(p, trailingMorph));
     const previewButtonOpacity = 1 - smoothstep(0.12, 0.24, p);
     const pose = measureShowcasePose(p, trailingMorph, scrollVel);
@@ -548,13 +556,20 @@ export function bootStudio(): () => void {
     morphSticky.style.setProperty("--ribbon-draw", ribbonEntry.toFixed(3));
 
     morphFrame.style.setProperty("--preview-opacity", (1 - interior).toFixed(3));
-    const frameAspect = pose.width / pose.height;
+    const teaserAspect = morphGeom.startW / Math.max(1, morphGeom.startH);
+    const frameAspect = lerp(teaserAspect, pose.width / pose.height, pose.opening);
     const slack = 1 + (2 * (pose.sag * pose.release + pose.curl)) / Math.min(pose.width, pose.height);
     morphFrame.style.setProperty("--preview-scale-x", (slack * Math.max(1, previewAspect / frameAspect)).toFixed(3));
     morphFrame.style.setProperty("--preview-scale-y", (slack * Math.max(1, frameAspect / previewAspect)).toFixed(3));
     morphFrame.style.setProperty("--preview-button-opacity", previewButtonOpacity.toFixed(3));
     morphFrame.style.setProperty("--preview-button-x", (1 / scaleX).toFixed(3));
     morphFrame.style.setProperty("--preview-button-y", (1 / scaleY).toFixed(3));
+    if (previewButtonOpacity > 0) {
+      const buttonX = (morphGeom.startX + morphGeom.startW / 2 - pose.x) / pose.width;
+      const buttonY = (morphGeom.startY + morphGeom.startH / 2 - pose.y) / pose.height;
+      morphFrame.style.setProperty("--preview-button-left", `${(buttonX * 100).toFixed(2)}%`);
+      morphFrame.style.setProperty("--preview-button-top", `${(buttonY * 100).toFixed(2)}%`);
+    }
     morphFrame.toggleAttribute("data-preview-hidden", previewButtonOpacity < 0.06);
     morphFrame.toggleAttribute("data-interior-open", interior > 0.08);
     morphFrame.style.setProperty("--interior-open", interior.toFixed(3));
