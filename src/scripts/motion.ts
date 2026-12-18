@@ -552,7 +552,7 @@ export function bootStudio(): () => void {
     );
     morphFrame.toggleAttribute("data-preview-refracting", Boolean(refracting));
 
-    const ribbonEntry = smoothstep(window.innerHeight * 0.96, 0, runwayTop);
+    const ribbonEntry = smoothstep(window.innerHeight * 0.82, window.innerHeight * 0.05, runwayTop);
     morphSticky.style.setProperty("--ribbon-draw", ribbonEntry.toFixed(3));
 
     morphFrame.style.setProperty("--preview-opacity", (1 - interior).toFixed(3));
@@ -704,51 +704,23 @@ export function bootStudio(): () => void {
   if (morphFrame) darkSections.push(morphFrame);
   if (heroStage) darkSections.push(heroStage);
 
-  const workSection = document.getElementById("karya");
-  let workVisible = false;
-  if (workSection) {
-    const obs = new IntersectionObserver(
-      entries => {
-        workVisible = entries[0]?.isIntersecting ?? false;
-      },
-      { rootMargin: "200px" }
-    );
-    obs.observe(workSection);
-    observers.push(obs);
-  }
-
-  const collabSection = document.getElementById("kolaborasi");
-  let collabVisible = false;
-  if (collabSection) {
-    const obs = new IntersectionObserver(
-      entries => {
-        collabVisible = entries[0]?.isIntersecting ?? false;
-      },
-      { rootMargin: "200px" }
-    );
-    obs.observe(collabSection);
-    observers.push(obs);
-  }
+  const galleryRibbons = [...document.querySelectorAll<SVGSVGElement>(".section-ribbon--work, .section-ribbon--collaboration")]
+    .map(element => ({ element, top: 0, height: 0 }));
 
   let lastThemeScrollY = -1;
   let themeDirty = true;
   let layoutCacheDirty = true;
   let cachedMaxScroll = 1;
-  let cachedWork = { top: 0, height: 1 };
-  let cachedCollab = { top: 0, height: 1 };
   let cachedDarkBands: { top: number; bottom: number; wide: boolean; dynamic: boolean; el: Element }[] = [];
 
   function measureLayoutCache() {
     const sy = window.scrollY;
     const vw = window.innerWidth;
     cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    if (workSection) {
-      const wr = workSection.getBoundingClientRect();
-      cachedWork = { top: wr.top + sy, height: Math.max(1, wr.height) };
-    }
-    if (collabSection) {
-      const cr = collabSection.getBoundingClientRect();
-      cachedCollab = { top: cr.top + sy, height: Math.max(1, cr.height) };
+    for (const ribbon of galleryRibbons) {
+      const rect = ribbon.element.getBoundingClientRect();
+      ribbon.top = rect.top + sy;
+      ribbon.height = rect.height;
     }
     cachedDarkBands = darkSections.map(el => {
       const r = el.getBoundingClientRect();
@@ -785,16 +757,11 @@ export function bootStudio(): () => void {
 
     document.documentElement.style.setProperty("--scroll-pct", clamp(sy / cachedMaxScroll).toFixed(4));
 
-    if (workSection && workVisible) {
-      const wTop = cachedWork.top - sy;
-      const wDraw = clamp((window.innerHeight * 0.95 - wTop) / (cachedWork.height * 0.85));
-      workSection.style.setProperty("--work-ribbon-draw", wDraw.toFixed(3));
-    }
-
-    if (collabSection && collabVisible) {
-      const cTop = cachedCollab.top - sy;
-      const cDraw = clamp((window.innerHeight * 0.95 - cTop) / (cachedCollab.height * 0.78));
-      collabSection.style.setProperty("--collab-ribbon-draw", cDraw.toFixed(3));
+    for (const { element, top, height } of galleryRibbons) {
+      const viewportTop = top - sy;
+      const start = window.innerHeight * 0.85;
+      const draw = smoothstep(start, start - height * 0.82, viewportTop);
+      element.style.setProperty("--ribbon-draw", draw.toFixed(3));
     }
 
     if (isCasePage) {

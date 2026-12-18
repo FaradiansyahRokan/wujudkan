@@ -1,0 +1,30 @@
+---
+interface Props {
+  variant: "process" | "work" | "collaboration";
+}
+
+const { variant } = Astro.props;
+const paths = {
+  process: "M-55 96 C132 96 405 210 430 498 C444 666 62 726 58 534 C54 370 306 298 474 360 C625 416 538 671 755 687 C960 702 1170 547 1290 639 C1364 698 1360 769 1490 816",
+  work: "M1495 110 C1240 100 1030 281 786 281 C530 281 288 132 124 235 C-10 320 15 546 52 578 C160 681 470 589 700 553 C926 518 1150 766 1492 756",
+  collaboration: "M-55 112 C188 96 327 255 561 276 C798 297 880 146 1080 223 C1285 302 1084 543 850 514 C603 483 576 602 747 684 C963 787 1195 638 1495 702"
+};
+const gradientId = `section-ribbon-${variant}`;
+---
+
+<svg class:list={["section-ribbon", `section-ribbon--${variant}`]} viewBox="0 0 1440 840" fill="none" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id={gradientId} x1="180" y1="80" x2="1320" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#176449" />
+      <stop offset="0.48" stop-color="#48a147" />
+      <stop offset="1" stop-color="#a2cb39" />
+    </linearGradient>
+  </defs>
+  <path
+    d={paths[variant]}
+    pathLength="1"
+    stroke={`url(#${gradientId})`}
+    stroke-linecap="round"
+    vector-effect="non-scaling-stroke"
+  />
+</svg>

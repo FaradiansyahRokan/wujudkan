@@ -638,18 +638,28 @@ h1 {
   padding: clamp(5.5rem, 11vw, 10rem) var(--pad-x) clamp(3rem, 6vw, 5rem);
   overflow: clip;
 }
-.ribbon-bg {
+.section-ribbon {
   position: absolute;
-  inset: -25% calc(-1 * var(--pad-x)) auto;
+  inset: 0 calc(-1 * var(--pad-x)) auto;
   width: calc(100% + 2 * var(--pad-x));
-  height: 135%;
+  height: 100%;
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
+  overflow: hidden;
 }
-.ribbon-path {
+.section-ribbon path {
   stroke-width: clamp(8px, 1.65vw, 26px);
   stroke-dasharray: 1 1;
-  stroke-dashoffset: calc(1 - var(--ribbon-draw, 0.54));
+  stroke-dashoffset: calc(1 - var(--ribbon-draw, 0));
+  opacity: clamp(0, calc(var(--ribbon-draw, 0) * 16), 1);
+}
+.section-ribbon--process {
+  height: 94%;
+  z-index: 0;
+}
+.section-ribbon--work, .section-ribbon--collaboration {
+  opacity: 0.52;
+  height: min(100%, 125svh);
 }
 
 .morph-header {
@@ -977,22 +987,6 @@ h1 {
   position: relative;
   padding: clamp(4.5rem, 10vw, 9rem) var(--pad-x);
   overflow: clip;
-}
-.work-ribbon-bg {
-  position: absolute;
-  top: 2%;
-  left: -6%;
-  width: 112%;
-  height: 94%;
-  pointer-events: none;
-  z-index: 0;
-}
-.work-ribbon-path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--work-ribbon-draw, 0.25));
-}
-.work-ribbon-path--sub {
-  stroke-dashoffset: calc(1 - min(1, var(--work-ribbon-draw, 0.25) * 1.2));
 }
 .work-header, .work-grid, .work-footer-cta { position: relative; z-index: 2; }
 .work-header {
@@ -1477,22 +1471,6 @@ h1 {
   padding: clamp(5rem, 10vw, 8.5rem) var(--pad-x) clamp(3.5rem, 7vw, 6rem);
   overflow: clip;
 }
-.collab-ribbon-bg {
-  position: absolute;
-  top: 4%;
-  left: -4%;
-  width: 108%;
-  height: 92%;
-  pointer-events: none;
-  z-index: 0;
-}
-.collab-ribbon-path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--collab-ribbon-draw, 0.25));
-}
-.collab-ribbon-path--sub {
-  stroke-dashoffset: calc(1 - min(1, var(--collab-ribbon-draw, 0.25) * 1.18));
-}
 .collab-section .section-hud,
 .collab-head,
 .collab-grid,
@@ -1834,7 +1812,7 @@ dialog textarea {
   .service-preview-col, .faq-swiss-intro { position: static; }
   .morph-intro-grid { grid-template-columns: 1fr; align-content: center; gap: 1.4rem; }
   .morph-slot-anchor { max-height: 42svh; }
-  .ribbon-bg { mask-image: linear-gradient(#000 44%, transparent 94%); }
+  .section-ribbon--process { mask-image: linear-gradient(#000 42%, transparent 82%); }
   .morph-center { grid-template-columns: 1fr; gap: 1rem; }
   .ui-grid { grid-template-columns: 1fr; }
   .work-grid, .glance-grid, .collab-grid, .guarantee-strip { grid-template-columns: 1fr; }
@@ -1866,7 +1844,7 @@ dialog textarea {
   .morph-frame-wrap, .morph-frame { position: relative !important; width: 100% !important; height: auto !important; transform: none !important; clip-path: none !important; border-radius: var(--radius) !important; }
   .morph-center, .morph-top-meta, .morph-step-pills { opacity: 1 !important; transform: none !important; }
   .morph-frame .morph-interior { visibility: visible !important; }
-  .morph-preview, .morph-preview-button, .ribbon-bg { display: none; }
+  .morph-preview, .morph-preview-button, .section-ribbon { display: none; }
   .mask-line > span, .project-card, .anim-rule, .footer-monument-word { transform: none !important; opacity: 1 !important; }
 }
 

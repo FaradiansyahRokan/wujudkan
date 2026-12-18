@@ -1,4 +1,5 @@
 ---
+import SectionRibbon from "./SectionRibbon.astro";
 import { Image } from "astro:assets";
 import preview from "../assets/karya/vellora/beranda.webp";
 import { MORPH_STORIES } from "../data/studio";
@@ -35,24 +36,7 @@ const first = MORPH_STORIES[0];
 
   <div class="morph-runway" id="morph-runway">
     <div class="morph-sticky" id="morph-sticky">
-      <svg class="ribbon-bg" viewBox="0 0 1440 840" fill="none" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="process-ribbon" x1="180" y1="80" x2="1320" y2="720" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#176449" />
-            <stop offset="0.48" stop-color="#48a147" />
-            <stop offset="1" stop-color="#a2cb39" />
-          </linearGradient>
-        </defs>
-        <path
-          class="ribbon-path"
-          pathLength="1"
-          d="M174 -40 C390 80 510 300 430 498 C348 700 62 726 58 534 C54 370 325 264 572 324 C807 381 848 604 1023 555 C1168 515 1268 435 1340 548 C1388 624 1356 740 1490 816"
-          stroke="url(#process-ribbon)"
-          stroke-linecap="round"
-          vector-effect="non-scaling-stroke"
-        />
-      </svg>
-
+      <SectionRibbon variant="process" />
       <div class="morph-intro-grid">
         <div class="morph-slot-anchor" id="morph-slot" aria-hidden="true"></div>
         <div class="morph-intro-copy" id="morph-copy">
