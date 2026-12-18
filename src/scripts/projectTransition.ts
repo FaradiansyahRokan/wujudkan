@@ -1,155 +1,278 @@
-import { navigate } from "astro:transitions/client";
+import { navigate, type TransitionBeforePreparationEvent } from "astro:transitions/client";
+
+type ProjectDestination = { slug: string; viewportTop: number | null };
 
 let transitionBusy = false;
+let projectOrigin: ProjectDestination | null = null;
+let returnDestination: ProjectDestination | null = null;
+let arrivingInCase = false;
 
-export function runCurtainNavigation(href: string, bg: string, accent = "#d4f86b") {
-  if (transitionBusy) return;
-  const stage = document.getElementById("project-transition-stage");
-  if (!stage) {
-    navigate(href);
+const easing = "cubic-bezier(0.65, 0.02, 0.22, 1)";
+const duration = 680;
+const stageElement = () => document.getElementById("project-transition-stage");
+const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+function play(element: HTMLElement, frames: Keyframe[], ms: number, curve = easing, direction: PlaybackDirection = "normal") {
+  return element.animate(frames, { duration: ms, easing: curve, direction, fill: "both" }).finished.catch(() => {});
+}
+
+function openStage(stage: HTMLElement, background: string) {
+  stage.replaceChildren();
+  stage.style.setProperty("--pt-bg", background);
+  stage.classList.add("is-entering");
+}
+
+function closeStage(stage: HTMLElement) {
+  stage.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+  stage.className = "project-transition-stage";
+  stage.replaceChildren();
+  stage.style.removeProperty("--pt-bg");
+  transitionBusy = false;
+  arrivingInCase = false;
+  returnDestination = null;
+}
+
+function addWash(stage: HTMLElement) {
+  const wash = document.createElement("div");
+  wash.className = "pt-wash";
+  stage.append(wash);
+  return wash;
+}
+
+function addProjectFlight(stage: HTMLElement, media: HTMLElement, accent: string) {
+  const rect = media.getBoundingClientRect();
+  if (rect.width < 1 || rect.height < 1) return null;
+  const flight = document.createElement("div");
+  flight.className = "pt-flight";
+  Object.assign(flight.style, {
+    left: `${rect.left}px`,
+    top: `${rect.top}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`
+  });
+  flight.style.setProperty("--pt-accent", accent);
+
+  const stack = document.createElement("div");
+  stack.className = "pt-stack";
+  stack.append(...["far", "near"].map(depth => {
+    const sheet = document.createElement("div");
+    sheet.className = `pt-sheet pt-sheet--${depth}`;
+    return sheet;
+  }));
+
+  const face = media.cloneNode(true) as HTMLElement;
+  face.classList.add("pt-face");
+  face.querySelector(".project-sheen")?.remove();
+  face.querySelectorAll("[data-morph-slot]").forEach(slot => {
+    slot.removeAttribute("data-morph-slot");
+    slot.classList.remove("morph-slot", "morph-slot--layer", "is-hollow", "is-filled");
+  });
+  const sourceImages = media.querySelectorAll("img");
+  face.querySelectorAll("img").forEach((img, index) => {
+    img.removeAttribute("srcset");
+    img.src = sourceImages[index].currentSrc || sourceImages[index].src;
+    img.loading = "eager";
+  });
+  stack.append(face);
+  flight.append(stack);
+  stage.append(flight);
+
+  const scale = Math.max(window.innerWidth / rect.width, window.innerHeight / rect.height) * 1.13;
+  const x = (window.innerWidth - rect.width * scale) / 2 - rect.left;
+  const y = (window.innerHeight - rect.height * scale) / 2 - rect.top;
+  const lean = rect.left + rect.width / 2 < window.innerWidth / 2 ? 1 : -1;
+  const move = [
+    { transform: "translate3d(0, 0, 0) scale(1)" },
+    { transform: `translate3d(${x}px, ${y}px, 0) scale(${scale})` }
+  ];
+  const depth = [
+    { transform: "rotateX(0deg) rotateY(0deg)" },
+    { transform: `rotateX(7deg) rotateY(${lean * -13}deg)`, offset: 0.46 },
+    { transform: "rotateX(0deg) rotateY(0deg)" }
+  ];
+  return { flight, stack, move, depth };
+}
+
+function animateFlight(flight: NonNullable<ReturnType<typeof addProjectFlight>>, direction: PlaybackDirection) {
+  return Promise.all([
+    play(flight.flight, flight.move, duration, easing, direction),
+    play(flight.stack, flight.depth, duration, "ease-in-out", direction),
+    ...Array.from(flight.stack.querySelectorAll<HTMLElement>(".pt-sheet"), (sheet, index) =>
+      play(sheet, [
+        { transform: "translate3d(0, 0, -1px)", opacity: 0 },
+        { transform: `translate3d(${(2 - index) * 12}px, ${(2 - index) * 7}px, ${(index - 2) * 32}px)`, opacity: 1, offset: 0.43 },
+        { transform: "translate3d(0, 0, -1px)", opacity: 0 }
+      ], duration, "ease-in-out", direction)
+    )
+  ]);
+}
+
+async function routeTo(href: string, stage: HTMLElement) {
+  try {
+    await navigate(href);
+  } catch {
+    window.location.assign(href);
     return;
   }
+  if (window.location.href !== new URL(href, window.location.href).href && transitionBusy) {
+    closeStage(stage);
+  }
+}
+
+export async function runCurtainNavigation(href: string, bg: string) {
+  if (transitionBusy) return;
+  const stage = stageElement();
+  if (!stage) return navigate(href);
 
   transitionBusy = true;
-  stage.innerHTML = "";
-  stage.style.setProperty("--pt-bg", bg);
-  stage.style.setProperty("--pt-accent", accent);
-  stage.className = "project-transition-stage is-curtain is-entering";
-
-  requestAnimationFrame(() => {
-    stage.classList.add("is-covered");
-  });
-
-  window.setTimeout(() => {
-    navigate(href);
-  }, 340);
+  arrivingInCase = true;
+  openStage(stage, bg);
+  await play(addWash(stage), [{ opacity: 0 }, { opacity: 1 }], 310);
+  await routeTo(href, stage);
 }
 
-export function finishProjectTransition() {
-  const stage = document.getElementById("project-transition-stage");
-  transitionBusy = false;
-  if (!stage || !stage.classList.contains("is-entering")) return;
-
-  // Hold briefly so the new page paints cleanly, then reveal
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      stage.classList.add("is-revealing");
-      window.setTimeout(() => {
-        stage.className = "project-transition-stage";
-        stage.innerHTML = "";
-      }, 460);
-    });
-  });
+function prepareReturn(stage: HTMLElement, destination: ProjectDestination) {
+  transitionBusy = true;
+  returnDestination = destination;
+  const theme = getComputedStyle(document.documentElement).getPropertyValue("--case-bg").trim();
+  openStage(stage, theme || "#eff1ec");
+  const track = document.getElementById("case-viewport");
+  if (track) void play(track, [
+    { opacity: 1, transform: "scale(1)" },
+    { opacity: 0, transform: "scale(0.985)" }
+  ], 300);
+  return play(addWash(stage), [{ opacity: 0 }, { opacity: 1 }], 300);
 }
 
-export function initProjectTransitions(
-  reducedMotion: MediaQueryList,
-  signal: AbortSignal
-) {
-  finishProjectTransition();
+function getReturnDestination(): ProjectDestination | null {
+  const slug = document.getElementById("case-stage")?.dataset.caseSlug;
+  return projectOrigin ?? (slug ? { slug, viewportTop: null } : null);
+}
 
-  // 1. Overview card -> Detail FLIP expansion + neighbor displacement (Lusion-style)
-  const workGrid = document.getElementById("work-grid");
-  const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-project-card]"));
+async function finishProjectTransition(stage: HTMLElement) {
+  if (!stage.classList.contains("is-entering")) return;
+  const destination = returnDestination;
+  returnDestination = null;
+  const wash = stage.querySelector<HTMLElement>(".pt-wash");
 
-  cards.forEach(card => {
-    card.addEventListener(
-      "click",
-      e => {
-        if (
-          e.defaultPrevented ||
-          e.metaKey ||
-          e.ctrlKey ||
-          e.shiftKey ||
-          e.altKey ||
-          e.button !== 0 ||
-          reducedMotion.matches
-        ) {
-          return;
-        }
+  if (destination) {
+    const card = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-project-card]"))
+      .find(item => item.dataset.projectSlug === destination.slug);
+    const media = card?.querySelector<HTMLElement>(".project-media");
+    const grid = document.getElementById("work-grid");
+    if (card && media && grid) {
+      card.classList.add("is-returning");
+      grid.setAttribute("data-project-return", "");
+      card.classList.add("in-view");
+      const top = destination.viewportTop ?? Math.max(95, window.innerHeight * 0.15);
+      window.scrollTo({ top: window.scrollY + media.getBoundingClientRect().top - top, behavior: "instant" });
+      await nextFrame();
+      const flight = addProjectFlight(stage, media, card.dataset.projectAccent || "#d4f86b");
+      if (flight) {
+        if (wash) void play(wash, [{ opacity: 1 }, { opacity: 0 }], 340);
+        await animateFlight(flight, "reverse");
+        card.classList.remove("is-returning");
+        grid.removeAttribute("data-project-return");
+        card.focus({ preventScroll: true });
+        closeStage(stage);
+        return;
+      }
+      card.classList.remove("is-returning");
+      grid.removeAttribute("data-project-return");
+    }
+  }
 
-        const href = card.getAttribute("href");
-        const media = card.querySelector<HTMLElement>(".project-media");
-        const stage = document.getElementById("project-transition-stage");
-        if (!href || !media || !stage) return;
+  if (arrivingInCase) {
+    arrivingInCase = false;
+    const track = document.getElementById("case-viewport");
+    if (track) void play(track, [
+      { opacity: 0.45, transform: "translate3d(18px, 0, 0)" },
+      { opacity: 1, transform: "translate3d(0, 0, 0)" }
+    ], 510);
+  }
+  const flight = stage.querySelector(".pt-flight");
+  flight?.remove();
+  await play(stage, [{ opacity: 1 }, { opacity: 0 }], 420);
+  closeStage(stage);
+}
 
-        e.preventDefault();
-        if (transitionBusy) return;
-        transitionBusy = true;
+function plainClick(event: MouseEvent, reducedMotion: MediaQueryList) {
+  return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey &&
+    !event.shiftKey && !event.altKey && !reducedMotion.matches;
+}
 
-        const rect = media.getBoundingClientRect();
-        const bg = card.dataset.projectBg || "#0f1613";
-        const accent = card.dataset.projectAccent || "#d4f86b";
+export function initProjectTransitions(reducedMotion: MediaQueryList, signal: AbortSignal) {
+  const stage = stageElement();
+  if (!stage) return;
+  if (!reducedMotion.matches) void finishProjectTransition(stage);
+  else if (transitionBusy) closeStage(stage);
 
-        // Displace neighboring cards outward
-        card.classList.add("is-clicked");
-        workGrid?.classList.add("is-transitioning-out");
+  const grid = document.getElementById("work-grid");
+  grid?.addEventListener("click", async event => {
+    if (!plainClick(event, reducedMotion)) return;
+    const target = event.target;
+    const card = target instanceof Element ? target.closest<HTMLAnchorElement>("[data-project-card]") : null;
+    const media = card?.querySelector<HTMLElement>(".project-media");
+    const slug = card?.dataset.projectSlug;
+    if (!card || !media || !slug) return;
 
-        // Build fixed FLIP clone of the clicked media card
-        stage.innerHTML = "";
-        stage.style.setProperty("--pt-bg", bg);
-        stage.style.setProperty("--pt-accent", accent);
-        stage.className = "project-transition-stage is-entering";
+    event.preventDefault();
+    if (transitionBusy) return;
+    transitionBusy = true;
+    arrivingInCase = true;
+    projectOrigin = { slug, viewportTop: media.getBoundingClientRect().top };
+    openStage(stage, card.dataset.projectBg || "#0f1613");
+    const flight = addProjectFlight(stage, media, card.dataset.projectAccent || "#d4f86b");
+    card.classList.add("is-clicked");
+    grid.classList.add("is-transitioning-out");
+    const wash = addWash(stage);
+    const zoom = flight && animateFlight(flight, "normal");
+    await play(wash, [
+      { opacity: 0 },
+      { opacity: 0, offset: 0.64 },
+      { opacity: 1 }
+    ], duration, "linear");
+    await zoom;
+    if (stage.classList.contains("is-entering")) await routeTo(card.href, stage);
+    card.classList.remove("is-clicked");
+    grid.classList.remove("is-transitioning-out");
+  }, { signal });
 
-        const clone = document.createElement("div");
-        clone.className = "pt-clone";
-        clone.style.left = `${rect.left}px`;
-        clone.style.top = `${rect.top}px`;
-        clone.style.width = `${rect.width}px`;
-        clone.style.height = `${rect.height}px`;
-        clone.style.background = getComputedStyle(media).background;
+  const back = document.querySelector<HTMLAnchorElement>("[data-case-back]");
+  back?.addEventListener("click", async event => {
+    if (!plainClick(event, reducedMotion)) return;
+    const destination = getReturnDestination();
+    if (!destination) return;
+    event.preventDefault();
+    if (transitionBusy) return;
+    await prepareReturn(stage, destination);
+    await routeTo(back.href, stage);
+  }, { signal });
 
-        const img = media.querySelector<HTMLImageElement>("img");
-        if (img) {
-          const imgClone = document.createElement("img");
-          imgClone.src = img.currentSrc || img.src;
-          imgClone.alt = "";
-          clone.appendChild(imgClone);
-        }
+  document.addEventListener("astro:before-preparation", event => {
+    const preparation = event as TransitionBeforePreparationEvent;
+    if (transitionBusy) {
+      preparation.signal.addEventListener("abort", () => {
+        if (!stage.isConnected) return;
+        closeStage(stage);
+      }, { once: true });
+      return;
+    }
+    if (reducedMotion.matches || preparation.direction !== "back" || preparation.to.pathname !== "/") return;
+    const destination = getReturnDestination();
+    if (!back || !destination) return;
 
-        const wash = document.createElement("div");
-        wash.className = "pt-wash";
-        stage.appendChild(wash);
-        stage.appendChild(clone);
+    const depart = prepareReturn(stage, destination);
+    const load = preparation.loader;
+    preparation.loader = async () => {
+      await Promise.all([load(), depart]);
+    };
+  }, { signal });
 
-        // Trigger FLIP expansion to full viewport + theme color wash
-        requestAnimationFrame(() => {
-          stage.classList.add("is-expanding");
-        });
-
-        window.setTimeout(() => {
-          navigate(href);
-        }, 480);
-      },
-      { signal }
-    );
-  });
-
-  // 2. Header "← Kembali" smooth reverse curtain back to light ground
-  const backBtn = document.querySelector<HTMLAnchorElement>("[data-case-back]");
-  backBtn?.addEventListener(
-    "click",
-    e => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || reducedMotion.matches) return;
-      const href = backBtn.getAttribute("href");
-      if (!href) return;
-      e.preventDefault();
-      runCurtainNavigation(href, "#eff1ec", "#1d5b44");
-    },
-    { signal }
-  );
-
-  // 3. Direct click on Next Project drawer
   const nextLink = document.querySelector<HTMLAnchorElement>("[data-next-link]");
-  nextLink?.addEventListener(
-    "click",
-    e => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || reducedMotion.matches) return;
-      const href = nextLink.getAttribute("href");
-      if (!href) return;
-      e.preventDefault();
-      runCurtainNavigation(href, nextLink.dataset.projectBg || "#0f1613", nextLink.dataset.projectAccent || "#d4f86b");
-    },
-    { signal }
-  );
+  nextLink?.addEventListener("click", event => {
+    if (!plainClick(event, reducedMotion)) return;
+    event.preventDefault();
+    void runCurtainNavigation(nextLink.href, nextLink.dataset.projectBg || "#0f1613");
+  }, { signal });
 }

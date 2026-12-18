@@ -7,6 +7,7 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
   const stage = document.getElementById("case-stage");
   const viewport = document.getElementById("case-viewport");
   const track = document.getElementById("case-track");
+  const blurKernel = document.getElementById("case-blur-kernel");
   const entry = document.getElementById("case-entry");
   const progressFill = document.getElementById("case-progress-fill");
   const scrollCue = document.getElementById("case-scroll-cue");
@@ -21,6 +22,8 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
   let maxScroll = 0;
   let targetX = 0;
   let currentX = 0;
+  let blur = 0;
+  let paintedBlur = 0;
   let overscrollCharge = 0;
   let lastOverscrollTime = 0;
   let triggeredNext = false;
@@ -28,13 +31,23 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
 
   const nextHref = stage.dataset.nextHref || "";
   const nextBg = stage.dataset.nextBg || "#0f1613";
-  const nextAccent = stage.dataset.nextAccent || "#d4f86b";
+
+  function paintBlur(value: number) {
+    if (!blurKernel || Math.abs(value - paintedBlur) < 0.1 && value !== 0) return;
+    if (value === paintedBlur) return;
+    paintedBlur = value;
+    blurKernel.setAttribute("stdDeviation", `${value.toFixed(2)} 0`);
+    track?.toggleAttribute("data-moving", value > 0);
+  }
 
   function measure() {
+    if (!track || !viewport) return;
     if (!isHorizontal()) {
       maxScroll = 0;
       targetX = 0;
       currentX = 0;
+      blur = 0;
+      paintBlur(0);
       track.style.transform = "";
       if (entry) entry.style.opacity = "";
       return;
@@ -46,6 +59,7 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
 
   measure();
   window.addEventListener("resize", measure, { passive: true, signal });
+  reducedMotion.addEventListener("change", measure, { signal });
   // Re-measure once images finish decoding
   track.querySelectorAll("img").forEach(img => {
     if (!img.complete) img.addEventListener("load", measure, { once: true, signal });
@@ -55,7 +69,7 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
   window.addEventListener(
     "wheel",
     e => {
-      if (!isHorizontal()) return;
+      if (!isHorizontal() || e.ctrlKey || e.metaKey) return;
       if (document.querySelector("dialog[open]")) return;
       const menuBtn = document.getElementById("menu-toggle");
       if (menuBtn?.getAttribute("aria-expanded") === "true") return;
@@ -64,7 +78,8 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
       // Ignore residual overscroll wheel momentum right after entering a new project
       if (performance.now() - mountTime < 420) return;
       // Normalize vertical or horizontal wheel delta
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const units = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? viewport.clientWidth : 1;
+      const delta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * units;
       const nextTarget = targetX + delta * 1.15;
 
       if (nextTarget > maxScroll && maxScroll > 0 && delta > 0 && currentX >= maxScroll - 24) {
@@ -73,7 +88,7 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
         lastOverscrollTime = performance.now();
         if (overscrollCharge >= 1 && !triggeredNext && nextHref) {
           triggeredNext = true;
-          runCurtainNavigation(nextHref, nextBg, nextAccent);
+          void runCurtainNavigation(nextHref, nextBg);
         }
       } else {
         targetX = clamp(nextTarget, 0, maxScroll);
@@ -87,8 +102,10 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
   window.addEventListener(
     "keydown",
     e => {
-      if (!isHorizontal()) return;
+      if (!isHorizontal() || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (document.querySelector("dialog[open]")) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable]") || e.key === " " && target?.closest("a, button")) return;
       if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
         e.preventDefault();
         targetX = clamp(targetX + window.innerWidth * 0.45, 0, maxScroll);
@@ -116,6 +133,14 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
     },
     { signal }
   );
+  viewport.addEventListener("focusin", event => {
+    if (!isHorizontal() || !(event.target instanceof HTMLElement)) return;
+    const item = event.target.getBoundingClientRect();
+    const bounds = viewport.getBoundingClientRect();
+    if (item.left < bounds.left + 24 || item.right > bounds.right - 24) {
+      targetX = clamp(currentX + (item.left + item.right - bounds.left - bounds.right) / 2, 0, maxScroll);
+    }
+  }, { signal });
   window.addEventListener(
     "pointermove",
     e => {
@@ -135,13 +160,17 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
     { signal }
   );
 
-  function render(now: number) {
-    if (!isHorizontal()) return;
+  function render(now: number, dt: number) {
+    if (!track || !isHorizontal()) return;
 
-    currentX = lerp(currentX, targetX, 0.11);
+    const before = currentX;
+    currentX = lerp(currentX, targetX, 1 - Math.exp(-dt * 8));
     if (Math.abs(targetX - currentX) < 0.1) currentX = targetX;
 
     track.style.transform = `translate3d(${(-currentX).toFixed(2)}px, 0, 0)`;
+    const speed = Math.abs(currentX - before) / Math.max(dt, 1 / 120);
+    blur = lerp(blur, clamp((speed - 120) / 510, 0, 7), 1 - Math.exp(-dt * 17));
+    paintBlur(blur > 0.18 ? blur : 0);
 
     const pct = maxScroll > 0 ? clamp(currentX / maxScroll) : 0;
     if (progressFill) progressFill.style.transform = `scaleX(${pct.toFixed(4)})`;
@@ -159,7 +188,7 @@ export function initCaseDetail(reducedMotion: MediaQueryList, signal: AbortSigna
 
     // Decay overscroll charge smoothly when user pauses before hitting 100%
     if (overscrollCharge > 0 && !triggeredNext && now - lastOverscrollTime > 160) {
-      overscrollCharge = Math.max(0, overscrollCharge - 0.025);
+      overscrollCharge = Math.max(0, overscrollCharge - dt * 1.5);
     }
     if (nextFill) {
       nextFill.style.transform = `scaleX(${overscrollCharge.toFixed(3)})`;

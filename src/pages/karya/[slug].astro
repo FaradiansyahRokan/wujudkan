@@ -33,12 +33,19 @@ const { theme } = project;
     class="case-stage"
     id="case-stage"
     data-dark-section
+    data-case-slug={project.slug}
     data-next-href={`/karya/${nextProject.slug}`}
     data-next-bg={nextProject.theme.bg}
-    data-next-accent={nextProject.theme.accent}
     style={`--case-bg:${theme.bg};--case-fg:${theme.fg};--case-muted:${theme.muted};--case-accent:${theme.accent};--case-accent-ink:${theme.accentInk};`}
   >
     <div class="case-ambient" aria-hidden="true"></div>
+    <svg class="case-motion-filter" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="case-horizontal-blur" x="-12%" width="124%" color-interpolation-filters="sRGB">
+          <feGaussianBlur id="case-blur-kernel" stdDeviation="0 0" edgeMode="duplicate" />
+        </filter>
+      </defs>
+    </svg>
 
     <div class="case-viewport" id="case-viewport">
       <div class="case-track" id="case-track">
@@ -240,7 +247,6 @@ const { theme } = project;
           id="case-next-drawer"
           data-next-link
           data-project-bg={nextProject.theme.bg}
-          data-project-accent={nextProject.theme.accent}
           data-cursor="BERIKUTNYA →"
         >
           <div class="case-next-top">

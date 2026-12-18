@@ -223,26 +223,24 @@ export function bootStudio(): () => void {
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
-  // 5. Organic FLIP Expanding Showcase + Elastic Wave/Pinch Silhouette + WebGL Fluid Shader
+  // 5. Scroll-driven preview and process panel
   const morphSection = document.getElementById("proses");
   const morphRunway = document.getElementById("morph-runway");
   const morphSticky = document.getElementById("morph-sticky");
   const morphSlot = document.getElementById("morph-slot");
   const morphWrap = document.getElementById("morph-frame-wrap");
   const morphFrame = document.getElementById("morph-frame");
-  const morphPeelStroke = document.getElementById("morph-peel-stroke");
   const morphCopy = document.getElementById("morph-copy");
-  const morphRailTop = document.getElementById("morph-rail-top");
-  const morphRailBottom = document.getElementById("morph-rail-bottom");
-  const morphRailPhase = document.getElementById("morph-rail-phase");
+  const morphPreviewButton = document.getElementById("morph-preview-button");
+  const morphPreviewImage = document.querySelector<HTMLImageElement>(".morph-preview img");
+  const previewAspect = Number(morphPreviewImage?.getAttribute("width")) / Number(morphPreviewImage?.getAttribute("height")) || 1;
   const morphCanvas = document.getElementById("morph-canvas") as HTMLCanvasElement | null;
-  const morphUiCard = document.getElementById("morph-ui-card");
   const morphGL = morphCanvas ? initShaderCanvas(morphCanvas, MORPH_FS) : null;
 
-  const morphPtr = { x: 0, y: 0 };
   let morphVisible = false;
   let morphGeomDirty = true;
   let morphCanvasSize = { w: 1, h: 1 };
+  let morphSurfaceDirty = true;
   let morphPathFlat = false;
   let morphGeom = {
     startX: 0,
@@ -253,8 +251,7 @@ export function bootStudio(): () => void {
     endW: 960,
     endH: 560,
     travel: 1000,
-    runwayDocTop: 0,
-    secDocTop: 0
+    runwayDocTop: 0
   };
 
   function measureMorphGeom() {
@@ -263,7 +260,6 @@ export function bootStudio(): () => void {
     const stickyRect = morphSticky.getBoundingClientRect();
     const slotRect = morphSlot.getBoundingClientRect();
     const runwayRect = morphRunway.getBoundingClientRect();
-    const secRect = morphSection.getBoundingClientRect();
     const topMargin = Math.max(82, stickyRect.height * 0.115);
     const bottomMargin = Math.max(54, stickyRect.height * 0.08);
     const endW = stickyRect.width;
@@ -277,8 +273,7 @@ export function bootStudio(): () => void {
       endW,
       endH,
       travel: Math.max(1, morphRunway.offsetHeight - morphSticky.offsetHeight),
-      runwayDocTop: runwayRect.top + sy,
-      secDocTop: secRect.top + sy
+      runwayDocTop: runwayRect.top + sy
     };
     // Set final layout dimensions ONCE so scroll animation is 100% GPU transform (zero reflow!)
     morphWrap.style.width = `${endW.toFixed(1)}px`;
@@ -291,78 +286,95 @@ export function bootStudio(): () => void {
       morphCanvas.width = cw;
       morphCanvas.height = ch;
       morphCanvasSize = { w: cw, h: ch };
+      morphSurfaceDirty = true;
     }
     morphGeomDirty = false;
   }
 
-  /**
-   * Builds a smooth, elastic Bézier silhouette with live edge pinches ("cubitan"),
-   * traveling fluid waves, and an asymmetric corner peel curl.
-   */
-  function buildElasticWavePath(
-    w: number,
-    h: number,
-    r: number,
-    peel: number,
-    vel: number,
-    t: number,
-    mx: number,
-    my: number
-  ): string {
-    const pad = Math.min(26, 4 + peel * 14 + Math.min(1, Math.abs(vel)) * 10);
-    const x0 = pad;
-    const y0 = pad;
-    const x1 = Math.max(x0 + 40, w - pad);
-    const y1 = Math.max(y0 + 40, h - pad);
-    const cw = x1 - x0;
-    const ch = y1 - y0;
+  function measureShowcasePose(progress: number, velocity: number) {
+    const { startX, startY, startW, startH, topMargin, endW, endH } = morphGeom;
+    const right = startX + startW;
+    const bottom = startY + startH;
 
-    // Asymmetric peel corner radii (top-right curls deeper like a peeled sheet)
-    const rTL = Math.min(cw * 0.25, ch * 0.25, r + peel * 18);
-    const rTR = Math.min(cw * 0.34, ch * 0.34, r + peel * 68);
-    const rBR = Math.min(cw * 0.25, ch * 0.25, r + peel * 16);
-    const rBL = Math.min(cw * 0.30, ch * 0.30, r + peel * 44);
+    // Lift one corner, then let the attached edges take up the slack in order.
+    const pitch = smoothstep(0.018, 0.115, progress) * (1 - smoothstep(0.20, 0.38, progress));
+    const pull = smoothstep(0.07, 0.33, progress);
+    const upperEdge = smoothstep(0.13, 0.40, progress);
+    const lowerEdge = smoothstep(0.15, 0.43, progress);
+    const trailingCorner = smoothstep(0.22, 0.47, progress);
+    const tension = Math.max(pitch * 0.45, pull - lowerEdge);
+    const lift = Math.min(64, startH * 0.18, Math.max(14, startY - 54));
+    const sag = Math.min(30, startH * 0.085) * tension * (1 + Math.max(0, velocity) * 0.25);
 
-    // Elastic pinch ("cubitan") + traveling fluid waves along all 4 sides
-    const waveAmp = 3.5 + peel * 20 + Math.min(1.4, Math.abs(vel)) * 18;
-    const topPinch = peel * 38 + clamp(vel, -1.2, 1.2) * 44 + Math.sin(t * 2.2) * waveAmp - my * 10;
-    const topS = Math.cos(t * 1.7 + 0.7) * (waveAmp * 0.85);
+    const topRightX = lerp(right, endW, pull);
+    const bottomRightX = lerp(right, endW, lowerEdge) - Math.min(26, startW * 0.065) * tension;
+    const topRightY = lerp(startY, topMargin, pull) - lift * pitch;
+    const topLeftY = lerp(startY, topMargin, upperEdge);
+    const bottomRightY = lerp(bottom, topMargin + endH, lowerEdge) - sag * 0.55;
+    const bottomLeftY = lerp(bottom, topMargin + endH, trailingCorner);
+    const x = lerp(startX, 0, upperEdge);
+    const y = Math.min(topLeftY, topRightY);
+    const width = topRightX - x;
+    const height = Math.max(bottomRightY, bottomLeftY) + sag - y;
 
-    const rightPinch = -peel * 34 + Math.sin(t * 2.0 + 1.5) * waveAmp + mx * 12;
-    const rightS = Math.cos(t * 1.9 + 2.1) * (waveAmp * 0.9);
-
-    const botPinch = peel * 36 - clamp(vel, -1.2, 1.2) * 44 + Math.cos(t * 2.1 + 2.4) * waveAmp + my * 10;
-    const botS = Math.sin(t * 1.6 + 1.1) * (waveAmp * 0.85);
-
-    const leftPinch = peel * 32 + Math.sin(t * 1.85 + 3.1) * waveAmp - mx * 12;
-    const leftS = Math.cos(t * 1.75 + 0.4) * (waveAmp * 0.85);
-
-    // Peel pulls top-right corner slightly inward diagonally
-    const trPullX = peel * 26;
-    const trPullY = peel * 18;
-    const f = (n: number) => n.toFixed(1);
-
-    return [
-      `M ${f(x0 + rTL)} ${f(y0)}`,
-      // Top edge (wavy elastic curve with center pinch)
-      `C ${f(x0 + cw * 0.34)} ${f(y0 + topPinch - topS)}, ${f(x0 + cw * 0.66)} ${f(y0 + topPinch + topS)}, ${f(x1 - rTR - trPullX)} ${f(y0 + trPullY)}`,
-      // Top-right peeled corner
-      `Q ${f(x1 - trPullX * 0.25)} ${f(y0 + trPullY * 0.25)}, ${f(x1)} ${f(y0 + rTR + trPullY)}`,
-      // Right edge (billowing / pinching wave)
-      `C ${f(x1 - rightPinch + rightS)} ${f(y0 + ch * 0.36)}, ${f(x1 - rightPinch - rightS)} ${f(y0 + ch * 0.66)}, ${f(x1)} ${f(y1 - rBR)}`,
-      // Bottom-right corner
-      `Q ${f(x1)} ${f(y1)}, ${f(x1 - rBR)} ${f(y1)}`,
-      // Bottom edge (wavy elastic curve with opposite pinch)
-      `C ${f(x0 + cw * 0.66)} ${f(y1 - botPinch + botS)}, ${f(x0 + cw * 0.34)} ${f(y1 - botPinch - botS)}, ${f(x0 + rBL)} ${f(y1)}`,
-      // Bottom-left peeled corner
-      `Q ${f(x0)} ${f(y1)}, ${f(x0)} ${f(y1 - rBL)}`,
-      // Left edge (trailing elastic pinch & wave)
-      `C ${f(x0 + leftPinch - leftS)} ${f(y0 + ch * 0.66)}, ${f(x0 + leftPinch + leftS)} ${f(y0 + ch * 0.34)}, ${f(x0)} ${f(y0 + rTL)}`,
-      // Top-left corner
-      `Q ${f(x0)} ${f(y0)}, ${f(x0 + rTL)} ${f(y0)}`,
-      "Z"
-    ].join(" ");
+    return {
+      x, y, width, height, sag,
+      corners: [[x, topLeftY], [topRightX, topRightY], [bottomRightX, bottomRightY], [x, bottomLeftY]],
+      curved: progress > 0.018 && progress < 0.47
+    };
   }
+
+  function buildShowcasePath(pose: ReturnType<typeof measureShowcasePose>, scaleX: number, scaleY: number): string {
+    const { x, y, sag, corners } = pose;
+    const point = (px: number, py: number) => `${((px - x) / scaleX).toFixed(2)} ${((py - y) / scaleY).toFixed(2)}`;
+    const inset = (a: number[], b: number[]) => {
+      const length = Math.hypot((b[0] - a[0]) / scaleX, (b[1] - a[1]) / scaleY);
+      const fraction = Math.min(0.22, 24 / Math.max(1, length));
+      return [lerp(a[0], b[0], fraction), lerp(a[1], b[1], fraction)] as const;
+    };
+
+    // Rounded corners share endpoints with the bowed edges for a continuous silhouette.
+    const path = [`M ${point(...inset(corners[0], corners[1]))}`];
+    for (let index = 0; index < 4; index++) {
+      const from = corners[index];
+      const to = corners[(index + 1) % 4];
+      const after = corners[(index + 2) % 4];
+      const start = inset(from, to);
+      const end = inset(to, from);
+      const bowX = index === 1 ? -sag * 0.65 : 0;
+      const bowY = index === 0 || index === 2 ? sag : 0;
+      const first = point(lerp(start[0], end[0], 0.33) + bowX, lerp(start[1], end[1], 0.33) + bowY);
+      const second = point(lerp(start[0], end[0], 0.67) + bowX, lerp(start[1], end[1], 0.67) + bowY);
+      path.push(`C ${first}, ${second}, ${point(...end)} Q ${point(to[0], to[1])}, ${point(...inset(to, after))}`);
+    }
+    return path.join(" ") + " Z";
+  }
+
+  function projectPreview(pose: ReturnType<typeof measureShowcasePose>, scaleX: number, scaleY: number): string {
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = pose.corners.map(([x, y]) => [
+      (x - pose.x) / scaleX, (y - pose.y) / scaleY
+    ]);
+    const rightX = x1 - x2;
+    const rightY = y1 - y2;
+    const bottomX = x3 - x2;
+    const bottomY = y3 - y2;
+    const deltaX = x0 - x1 + x2 - x3;
+    const deltaY = y0 - y1 + y2 - y3;
+    const determinant = rightX * bottomY - bottomX * rightY;
+    if (Math.abs(determinant) < 1) return "none";
+
+    // Project the artwork onto the same four corners that define the silhouette.
+    const horizontal = (deltaX * bottomY - bottomX * deltaY) / determinant;
+    const vertical = (rightX * deltaY - deltaX * rightY) / determinant;
+    const { endW, endH } = morphGeom;
+    const matrix = [
+      (x1 * (1 + horizontal) - x0) / endW, (y1 * (1 + horizontal) - y0) / endW, 0, horizontal / endW,
+      (x3 * (1 + vertical) - x0) / endH, (y3 * (1 + vertical) - y0) / endH, 0, vertical / endH,
+      0, 0, 1, 0, x0, y0, 0, 1
+    ];
+    return `matrix3d(${matrix.map(value => value.toFixed(7)).join(",")})`;
+  }
+
 
   if (morphSection) {
     const obs = new IntersectionObserver(
@@ -374,61 +386,44 @@ export function bootStudio(): () => void {
     obs.observe(morphSection);
     observers.push(obs);
   }
-  if (morphFrame) {
-    morphFrame.addEventListener(
-      "pointermove",
-      e => {
-        const r = morphFrame.getBoundingClientRect();
-        morphPtr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-        morphPtr.y = ((e.clientY - r.top) / r.height) * 2 - 1;
-        morphUiCard?.style.setProperty("--tilt-x", (-morphPtr.y * 5.5).toFixed(2) + "deg");
-        morphUiCard?.style.setProperty("--tilt-y", (morphPtr.x * 6.5).toFixed(2) + "deg");
-      },
-      { signal }
-    );
-    morphFrame.addEventListener(
-      "pointerleave",
-      () => {
-        morphPtr.x = 0;
-        morphPtr.y = 0;
-        morphUiCard?.style.setProperty("--tilt-x", "0deg");
-        morphUiCard?.style.setProperty("--tilt-y", "0deg");
-      },
-      { signal }
-    );
+  if (morphSticky && morphSlot && morphCopy) {
+    const obs = new ResizeObserver(() => { morphGeomDirty = true; });
+    obs.observe(morphSticky);
+    obs.observe(morphSlot);
+    obs.observe(morphCopy);
+    signal.addEventListener("abort", () => obs.disconnect(), { once: true });
   }
-
-  const storyIndex = document.getElementById("story-index");
   const storyTitle = document.getElementById("story-title");
   const storyDesc = document.getElementById("story-desc");
   const morphMetrics = document.getElementById("morph-metrics");
-  const morphStatus = document.getElementById("morph-status-text");
   const uiWinTitle = document.getElementById("ui-window-title");
   const stepPills = [...document.querySelectorAll<HTMLButtonElement>("[data-step-pill]")];
 
   let activeStory = -1;
   let manualStory: number | null = null;
+  let manualStoryScroll = 0;
   let smoothMorph = 0;
   let prevScrollY = window.scrollY;
   let scrollVel = 0;
+  let focusProcess = false;
 
   function setStory(idx: number) {
     if (idx === activeStory) return;
     activeStory = idx;
     const st = MORPH_STORIES[idx];
     if (!st) return;
-    if (morphRailPhase) morphRailPhase.textContent = st.rail;
-    if (storyIndex) storyIndex.textContent = st.index;
     if (storyTitle) storyTitle.textContent = st.title;
     if (storyDesc) storyDesc.textContent = st.desc;
-    if (morphStatus) morphStatus.textContent = st.status;
     if (uiWinTitle) uiWinTitle.textContent = st.win;
     if (morphMetrics) {
       morphMetrics.innerHTML = st.metrics
         .map(([val, lbl]) => `<div><b>${val}</b><span>${lbl}</span></div>`)
         .join("");
     }
-    stepPills.forEach((el, i) => el.classList.toggle("is-active", i === idx));
+    stepPills.forEach((el, i) => {
+      el.classList.toggle("is-active", i === idx);
+      el.setAttribute("aria-pressed", String(i === idx));
+    });
   }
 
   stepPills.forEach((pill, i) => {
@@ -436,13 +431,23 @@ export function bootStudio(): () => void {
       "click",
       () => {
         manualStory = i;
+        manualStoryScroll = window.scrollY;
         setStory(i);
       },
       { signal }
     );
   });
 
-  function renderMorph(time: number) {
+  morphPreviewButton?.addEventListener("click", () => {
+    if (!morphRunway || reduced.matches) return;
+    if (morphGeomDirty) measureMorphGeom();
+    const top = morphGeom.runwayDocTop + morphGeom.travel * 0.51;
+    focusProcess = true;
+    if (loco?.lenisInstance) loco.lenisInstance.scrollTo(top);
+    else window.scrollTo({ top, behavior: "smooth" });
+  }, { signal });
+
+  function renderMorph(dt: number) {
     if (!morphSection || !morphRunway || !morphSticky || !morphSlot || !morphFrame || !morphWrap || !morphVisible) {
       prevScrollY = window.scrollY;
       return;
@@ -451,108 +456,88 @@ export function bootStudio(): () => void {
     if (morphGeomDirty) measureMorphGeom();
 
     const sy = window.scrollY;
-    const secTop = morphGeom.secDocTop - sy;
-    const ribDraw = clamp((window.innerHeight - secTop) / (window.innerHeight * 1.1));
-    morphSection.style.setProperty("--ribbon-draw", ribDraw.toFixed(3));
-
-    // Spring-smoothed scroll velocity for elastic wave & pinch response
     const dy = sy - prevScrollY;
     prevScrollY = sy;
-    const rawVel = clamp(dy / 42, -1.5, 1.5);
-    scrollVel = lerp(scrollVel, rawVel, 0.14);
+    const rawVel = clamp(dy / (Math.max(dt, 1 / 120) * 1900), -1, 1);
+    scrollVel = lerp(scrollVel, rawVel, 1 - Math.exp(-dt * 12));
 
     if (reduced.matches) {
       morphFrame.style.setProperty("--chart-draw", "1");
       morphFrame.style.setProperty("--morph-progress", "1");
-      setStory(0);
+      setStory(manualStory ?? 0);
       return;
     }
 
     const runwayTop = morphGeom.runwayDocTop - sy;
     const rawProgress = clamp(-runwayTop / morphGeom.travel);
-    if (Math.abs(rawProgress - smoothMorph) > 0.06) manualStory = null;
-    smoothMorph = lerp(smoothMorph, rawProgress, 0.11);
+    if (manualStory !== null && Math.abs(sy - manualStoryScroll) > morphGeom.travel * 0.06) {
+      manualStory = null;
+    }
+    smoothMorph = Math.abs(smoothMorph - rawProgress) < 0.001
+      ? rawProgress
+      : lerp(smoothMorph, rawProgress, 1 - Math.exp(-dt * 11));
     const p = smoothMorph;
 
-    const copyFade = 1 - smoothstep(0.0, 0.11, p);
-    const expand = easeOutCubic(smoothstep(0.05, 0.36, p));
-    const teaserOp = 1 - smoothstep(0.08, 0.2, p);
-    const interior = smoothstep(0.26, 0.42, p);
+    const copyFade = 1 - smoothstep(0.065, 0.19, p);
+    const interior = smoothstep(0.41, 0.50, p);
+    const previewButtonOpacity = 1 - smoothstep(0.085, 0.21, p);
+    const pose = measureShowcasePose(p, scrollVel);
+    const scaleX = Math.max(0.01, pose.width / morphGeom.endW);
+    const scaleY = Math.max(0.01, pose.height / morphGeom.endH);
 
-    const { startX, startY, startW, startH, topMargin, endW, endH } = morphGeom;
+    morphWrap.style.transform = `translate3d(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px, 0) scale(${scaleX.toFixed(4)}, ${scaleY.toFixed(4)})`;
 
-    // 3D Peel + Elastic Wave/Pinch Silhouette + Weightless Floating (100% GPU composited)
-    const peel = Math.sin(Math.PI * expand);
-    const outPeel = smoothstep(0.84, 1.0, p);
-    const activePeel = Math.max(peel, outPeel * 0.72);
-    const tSec = time * 0.0014;
-    const floatY = Math.sin(tSec) * 6.5;
-    const floatRotX = Math.cos(tSec * 0.85) * 1.4;
-    const floatRotY = Math.sin(tSec * 0.7) * 1.6;
-
-    const sx = lerp(startW / endW, 1, expand);
-    const syScale = lerp(startH / endH, 1, expand);
-    const curX = lerp(startX, 0, expand);
-    const curY = lerp(startY, topMargin, expand) + floatY - peel * 20;
-    const liftZ = peel * 82 + (1 - expand) * 10;
-    const rotX = peel * 15 - outPeel * 7 + floatRotX - morphPtr.y * 2.2;
-    const rotY = -peel * 12 + floatRotY + morphPtr.x * 2.5;
-    const rotZ = -peel * 2.6 + Math.sin(tSec * 0.5) * 0.4;
-
-    morphWrap.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, ${liftZ.toFixed(1)}px) scale3d(${sx.toFixed(4)}, ${syScale.toFixed(4)}, 1) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg)`;
-    morphWrap.style.setProperty("--peel", activePeel.toFixed(3));
-
-    // Apply elastic Bézier silhouette during peel/scroll motion; release clip-path when flat to save GPU rasterization
-    if (activePeel > 0.015 || Math.abs(scrollVel) > 0.025) {
+    if (pose.curved) {
       morphPathFlat = false;
-      const wavePath = buildElasticWavePath(
-        endW,
-        endH,
-        lerp(22, 26, expand),
-        activePeel,
-        scrollVel,
-        tSec,
-        morphPtr.x,
-        morphPtr.y
-      );
+      const wavePath = buildShowcasePath(pose, scaleX, scaleY);
       morphFrame.style.clipPath = `path("${wavePath}")`;
-      if (morphPeelStroke) morphPeelStroke.setAttribute("d", wavePath);
+      morphFrame.style.setProperty("--preview-warp", projectPreview(pose, scaleX, scaleY));
     } else if (!morphPathFlat) {
       morphPathFlat = true;
       morphFrame.style.clipPath = "";
-      if (morphPeelStroke) morphPeelStroke.setAttribute("d", "");
+      morphFrame.style.removeProperty("--preview-warp");
     }
 
-    morphFrame.style.setProperty("--peel", activePeel.toFixed(3));
-    morphFrame.style.setProperty("--peel-sweep", expand.toFixed(3));
-    morphFrame.style.setProperty("--teaser-op", teaserOp.toFixed(3));
+    const ribbonEntry = smoothstep(window.innerHeight * 0.96, 0, runwayTop);
+    morphSticky.style.setProperty("--ribbon-draw", (0.54 * ribbonEntry + 0.46 * smoothstep(0, 0.095, p)).toFixed(3));
+
+    morphFrame.style.setProperty("--preview-opacity", (1 - interior).toFixed(3));
+    const frameAspect = pose.width / pose.height;
+    const slack = 1 + (2 * pose.sag) / Math.min(pose.width, pose.height);
+    morphFrame.style.setProperty("--preview-scale-x", (slack * Math.max(1, previewAspect / frameAspect)).toFixed(3));
+    morphFrame.style.setProperty("--preview-scale-y", (slack * Math.max(1, frameAspect / previewAspect)).toFixed(3));
+    morphFrame.style.setProperty("--preview-button-opacity", previewButtonOpacity.toFixed(3));
+    morphFrame.style.setProperty("--preview-button-x", (1 / scaleX).toFixed(3));
+    morphFrame.style.setProperty("--preview-button-y", (1 / scaleY).toFixed(3));
+    morphFrame.toggleAttribute("data-preview-hidden", previewButtonOpacity < 0.06);
+    morphFrame.toggleAttribute("data-interior-open", interior > 0.08);
     morphFrame.style.setProperty("--interior-open", interior.toFixed(3));
     morphFrame.style.setProperty("--morph-progress", p.toFixed(3));
     morphFrame.style.setProperty("--chart-draw", smoothstep(0.28, 0.82, p).toFixed(3));
 
-    if (morphCanvas && morphGL && morphVisible) {
+    if (morphCanvas && morphGL && morphSurfaceDirty && interior > 0) {
       const { w, h } = morphCanvasSize;
       const { gl } = morphGL;
       gl.viewport(0, 0, w, h);
       gl.uniform2f(morphGL.uRes, w, h);
-      gl.uniform1f(morphGL.uTime, time * 0.001);
-      gl.uniform2f(morphGL.uMouse, morphPtr.x, morphPtr.y);
-      gl.uniform1f(morphGL.uProgress, activePeel + Math.min(0.6, Math.abs(scrollVel) * 0.45));
+      gl.uniform1f(morphGL.uTime, 1.2);
+      gl.uniform2f(morphGL.uMouse, 0, 0);
+      gl.uniform1f(morphGL.uProgress, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+      morphSurfaceDirty = false;
     }
 
     if (morphCopy) {
       morphCopy.style.opacity = copyFade.toFixed(3);
-      morphCopy.style.transform = `translate3d(${((1 - copyFade) * 40).toFixed(1)}px, 0, 0)`;
-      morphCopy.style.pointerEvents = copyFade > 0.2 ? "auto" : "none";
+      morphCopy.style.visibility = copyFade > 0.06 ? "visible" : "hidden";
     }
-
-    const railOp = smoothstep(0.26, 0.42, p);
-    if (morphRailTop) morphRailTop.style.opacity = railOp.toFixed(3);
-    if (morphRailBottom) morphRailBottom.style.opacity = railOp.toFixed(3);
 
     const storyIdx = manualStory !== null ? manualStory : p < 0.52 ? 0 : p < 0.78 ? 1 : 2;
     setStory(storyIdx);
+    if (focusProcess && p >= 0.49) {
+      focusProcess = false;
+      stepPills[storyIdx]?.focus({ preventScroll: true });
+    }
   }
 
   // 6. WebGL 3D Scroll-Driven Expanding Portal Climax
@@ -795,9 +780,9 @@ export function bootStudio(): () => void {
       cursorEl.style.transform = `translate3d(${curPos.x.toFixed(2)}px, ${curPos.y.toFixed(2)}px, 0)`;
     }
     renderHero(time);
-    renderMorph(time);
+    renderMorph(dt);
     renderTunnel(time);
-    caseDetail?.render(time);
+    caseDetail?.render(time, dt);
     updateThemeAndRail();
     brandJourney?.render(time);
     rafId = requestAnimationFrame(loop);
