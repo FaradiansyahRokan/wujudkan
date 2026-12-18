@@ -64,6 +64,18 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
   // Station 0 = header wordmark-dot, stations 1..N = page morph slots
   const stations: HTMLElement[] = [originDot, ...slots];
 
+  interface CachedStation {
+    docTop: number;
+    left: number;
+    w: number;
+    h: number;
+    radius: string;
+    sticky: boolean;
+  }
+  let cache: CachedStation[] = [];
+  let tunnelCache = { docTop: 0, height: 1 };
+  let cacheDirty = true;
+
   let currentStation = 0; // -1 when mid-air
   let lastLanded = 0;
   let lastScrollY = -1;
@@ -83,18 +95,56 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     seed: 1
   };
 
-  const onResize = () => { lastScrollY = -1; };
+  function measureCache() {
+    const sy = window.scrollY;
+    cache = stations.map((el, idx) => {
+      const b = el.getBoundingClientRect();
+      const kind = el.dataset.morphSlot;
+      const sticky = kind === "service-btn" || kind === "tunnel-btn";
+      return {
+        docTop: idx === 0 ? b.top : b.top + sy,
+        left: b.left,
+        w: b.width,
+        h: b.height,
+        radius: getComputedStyle(el).borderRadius,
+        sticky
+      };
+    });
+    if (tunnelRunway) {
+      const tr = tunnelRunway.getBoundingClientRect();
+      tunnelCache = { docTop: tr.top + sy, height: Math.max(1, tunnelRunway.offsetHeight) };
+    }
+    cacheDirty = false;
+  }
+
+  const onResize = () => {
+    cacheDirty = true;
+    lastScrollY = -1;
+  };
   window.addEventListener("resize", onResize, { passive: true });
 
-  function getStationRect(index: number, readRadius = false): StationRect {
-    const element = stations[index];
-    const bounds = element.getBoundingClientRect();
+  function getStationRect(index: number, _readRadius = false): StationRect {
+    if (cacheDirty) measureCache();
+    const c = cache[index];
+    if (index === 0 && c) {
+      return { top: c.docTop, left: c.left, w: c.w, h: c.h, radius: c.radius };
+    }
+    if (!c || c.sticky) {
+      const bounds = stations[index].getBoundingClientRect();
+      return {
+        top: bounds.top,
+        left: bounds.left,
+        w: bounds.width,
+        h: bounds.height,
+        radius: c ? c.radius : getComputedStyle(stations[index]).borderRadius
+      };
+    }
     return {
-      top: bounds.top,
-      left: bounds.left,
-      w: bounds.width,
-      h: bounds.height,
-      radius: readRadius ? getComputedStyle(element).borderRadius : ""
+      top: c.docTop - window.scrollY,
+      left: c.left,
+      w: c.w,
+      h: c.h,
+      radius: c.radius
     };
   }
 
@@ -247,11 +297,12 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
     if (rect.w <= 0 || rect.h <= 0) return 0;
 
     if (kind === "tunnel-btn" && tunnelRunway) {
-      const rr = tunnelRunway.getBoundingClientRect();
-      if (rr.top > vh * 0.45) return 0;
-      const travel = Math.max(1, tunnelRunway.offsetHeight - vh);
-      const tunnelP = clamp(-rr.top / travel);
-      const enterP = clamp((vh * 0.45 - rr.top) / (vh * 0.45));
+      if (cacheDirty) measureCache();
+      const rrTop = tunnelCache.docTop - window.scrollY;
+      if (rrTop > vh * 0.45) return 0;
+      const travel = Math.max(1, tunnelCache.height - vh);
+      const tunnelP = clamp(-rrTop / travel);
+      const enterP = clamp((vh * 0.45 - rrTop) / (vh * 0.45));
       return clamp(enterP * 0.55 + clamp(tunnelP / 0.22) * 0.45);
     }
 
@@ -369,11 +420,9 @@ export function initBrandJourney(reducedMotion: MediaQueryList) {
       const width = atTarget ? mix(Math.min(rect.w, 65), rect.w, landing) : rect.w * mix(1, .42, departure);
       const height = atTarget ? mix(Math.min(rect.h, 42), rect.h, landing) : rect.h * mix(1, .42, departure);
       const center = arcPoint(p);
-      blob.style.width = `${fixed(width)}px`;
-      blob.style.height = `${fixed(height)}px`;
       blob.style.borderRadius = rect.radius;
       blob.style.opacity = surfaceOpacity.toFixed(3);
-      blob.style.transform = `translate3d(${fixed(center.x)}px, ${fixed(center.y)}px, 0) translate(-50%, -50%)`;
+      blob.style.transform = `translate3d(${fixed(center.x)}px, ${fixed(center.y)}px, 0) translate(-50%, -50%) scale3d(${(width / 100).toFixed(3)}, ${(height / 100).toFixed(3)}, 1)`;
     }
 
     const wakeAmount = smooth(0, .14, p) * (1 - smooth(.74, .97, p));

@@ -123,12 +123,15 @@ export function bootStudio(): () => void {
     );
     window.addEventListener("pointerdown", () => cursorEl.classList.add("is-pressed"), { signal });
     window.addEventListener("pointerup", () => cursorEl.classList.remove("is-pressed"), { signal });
+    let lastScrollHit = 0;
     window.addEventListener(
       "scroll",
       () => {
-        if (curPos.initialized) {
-          syncCursorState(document.elementFromPoint(curPos.tx, curPos.ty));
-        }
+        if (!curPos.initialized) return;
+        const now = performance.now();
+        if (now - lastScrollHit < 140) return;
+        lastScrollHit = now;
+        syncCursorState(document.elementFromPoint(curPos.tx, curPos.ty));
       },
       { passive: true, signal }
     );
@@ -239,24 +242,56 @@ export function bootStudio(): () => void {
   const morphPtr = { x: 0, y: 0 };
   let morphVisible = false;
   let morphGeomDirty = true;
-  let morphGeom = { startX: 0, startY: 0, startW: 480, startH: 310, topMargin: 92, endW: 960, endH: 560, travel: 1000 };
+  let morphCanvasSize = { w: 1, h: 1 };
+  let morphPathFlat = false;
+  let morphGeom = {
+    startX: 0,
+    startY: 0,
+    startW: 480,
+    startH: 310,
+    topMargin: 92,
+    endW: 960,
+    endH: 560,
+    travel: 1000,
+    runwayDocTop: 0,
+    secDocTop: 0
+  };
 
   function measureMorphGeom() {
-    if (!morphSticky || !morphSlot || !morphRunway) return;
+    if (!morphSticky || !morphSlot || !morphRunway || !morphSection || !morphWrap) return;
+    const sy = window.scrollY;
     const stickyRect = morphSticky.getBoundingClientRect();
     const slotRect = morphSlot.getBoundingClientRect();
+    const runwayRect = morphRunway.getBoundingClientRect();
+    const secRect = morphSection.getBoundingClientRect();
     const topMargin = Math.max(82, stickyRect.height * 0.115);
     const bottomMargin = Math.max(54, stickyRect.height * 0.08);
+    const endW = stickyRect.width;
+    const endH = Math.max(360, stickyRect.height - topMargin - bottomMargin);
     morphGeom = {
       startX: slotRect.left - stickyRect.left,
       startY: slotRect.top - stickyRect.top,
       startW: slotRect.width,
       startH: slotRect.height,
       topMargin,
-      endW: stickyRect.width,
-      endH: Math.max(360, stickyRect.height - topMargin - bottomMargin),
-      travel: Math.max(1, morphRunway.offsetHeight - morphSticky.offsetHeight)
+      endW,
+      endH,
+      travel: Math.max(1, morphRunway.offsetHeight - morphSticky.offsetHeight),
+      runwayDocTop: runwayRect.top + sy,
+      secDocTop: secRect.top + sy
     };
+    // Set final layout dimensions ONCE so scroll animation is 100% GPU transform (zero reflow!)
+    morphWrap.style.width = `${endW.toFixed(1)}px`;
+    morphWrap.style.height = `${endH.toFixed(1)}px`;
+    morphWrap.style.transformOrigin = "top left";
+    if (morphCanvas) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 0.9);
+      const cw = Math.max(1, Math.round(endW * dpr));
+      const ch = Math.max(1, Math.round(endH * dpr));
+      morphCanvas.width = cw;
+      morphCanvas.height = ch;
+      morphCanvasSize = { w: cw, h: ch };
+    }
     morphGeomDirty = false;
   }
 
@@ -415,13 +450,14 @@ export function bootStudio(): () => void {
 
     if (morphGeomDirty) measureMorphGeom();
 
-    const secRect = morphSection.getBoundingClientRect();
-    const ribDraw = clamp((window.innerHeight - secRect.top) / (window.innerHeight * 1.1));
+    const sy = window.scrollY;
+    const secTop = morphGeom.secDocTop - sy;
+    const ribDraw = clamp((window.innerHeight - secTop) / (window.innerHeight * 1.1));
     morphSection.style.setProperty("--ribbon-draw", ribDraw.toFixed(3));
 
     // Spring-smoothed scroll velocity for elastic wave & pinch response
-    const dy = window.scrollY - prevScrollY;
-    prevScrollY = window.scrollY;
+    const dy = sy - prevScrollY;
+    prevScrollY = sy;
     const rawVel = clamp(dy / 42, -1.5, 1.5);
     scrollVel = lerp(scrollVel, rawVel, 0.14);
 
@@ -432,8 +468,8 @@ export function bootStudio(): () => void {
       return;
     }
 
-    const runwayRect = morphRunway.getBoundingClientRect();
-    const rawProgress = clamp(-runwayRect.top / morphGeom.travel);
+    const runwayTop = morphGeom.runwayDocTop - sy;
+    const rawProgress = clamp(-runwayTop / morphGeom.travel);
     if (Math.abs(rawProgress - smoothMorph) > 0.06) manualStory = null;
     smoothMorph = lerp(smoothMorph, rawProgress, 0.11);
     const p = smoothMorph;
@@ -445,7 +481,7 @@ export function bootStudio(): () => void {
 
     const { startX, startY, startW, startH, topMargin, endW, endH } = morphGeom;
 
-    // 3D Peel + Elastic Wave/Pinch Silhouette + Weightless Floating
+    // 3D Peel + Elastic Wave/Pinch Silhouette + Weightless Floating (100% GPU composited)
     const peel = Math.sin(Math.PI * expand);
     const outPeel = smoothstep(0.84, 1.0, p);
     const activePeel = Math.max(peel, outPeel * 0.72);
@@ -454,8 +490,8 @@ export function bootStudio(): () => void {
     const floatRotX = Math.cos(tSec * 0.85) * 1.4;
     const floatRotY = Math.sin(tSec * 0.7) * 1.6;
 
-    const curW = lerp(startW, endW, expand);
-    const curH = lerp(startH, endH, expand);
+    const sx = lerp(startW / endW, 1, expand);
+    const syScale = lerp(startH / endH, 1, expand);
     const curX = lerp(startX, 0, expand);
     const curY = lerp(startY, topMargin, expand) + floatY - peel * 20;
     const liftZ = peel * 82 + (1 - expand) * 10;
@@ -463,24 +499,29 @@ export function bootStudio(): () => void {
     const rotY = -peel * 12 + floatRotY + morphPtr.x * 2.5;
     const rotZ = -peel * 2.6 + Math.sin(tSec * 0.5) * 0.4;
 
-    morphWrap.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, ${liftZ.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg)`;
-    morphWrap.style.width = `${curW.toFixed(2)}px`;
-    morphWrap.style.height = `${curH.toFixed(2)}px`;
+    morphWrap.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, ${liftZ.toFixed(1)}px) scale3d(${sx.toFixed(4)}, ${syScale.toFixed(4)}, 1) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg)`;
     morphWrap.style.setProperty("--peel", activePeel.toFixed(3));
 
-    // Apply live elastic curving, pinching & waving Bézier silhouette
-    const wavePath = buildElasticWavePath(
-      curW,
-      curH,
-      lerp(22, 26, expand),
-      activePeel,
-      scrollVel,
-      tSec,
-      morphPtr.x,
-      morphPtr.y
-    );
-    morphFrame.style.clipPath = `path("${wavePath}")`;
-    if (morphPeelStroke) morphPeelStroke.setAttribute("d", wavePath);
+    // Apply elastic Bézier silhouette during peel/scroll motion; release clip-path when flat to save GPU rasterization
+    if (activePeel > 0.015 || Math.abs(scrollVel) > 0.025) {
+      morphPathFlat = false;
+      const wavePath = buildElasticWavePath(
+        endW,
+        endH,
+        lerp(22, 26, expand),
+        activePeel,
+        scrollVel,
+        tSec,
+        morphPtr.x,
+        morphPtr.y
+      );
+      morphFrame.style.clipPath = `path("${wavePath}")`;
+      if (morphPeelStroke) morphPeelStroke.setAttribute("d", wavePath);
+    } else if (!morphPathFlat) {
+      morphPathFlat = true;
+      morphFrame.style.clipPath = "";
+      if (morphPeelStroke) morphPeelStroke.setAttribute("d", "");
+    }
 
     morphFrame.style.setProperty("--peel", activePeel.toFixed(3));
     morphFrame.style.setProperty("--peel-sweep", expand.toFixed(3));
@@ -490,7 +531,7 @@ export function bootStudio(): () => void {
     morphFrame.style.setProperty("--chart-draw", smoothstep(0.28, 0.82, p).toFixed(3));
 
     if (morphCanvas && morphGL && morphVisible) {
-      const { w, h } = syncCanvasSize(morphCanvas, morphFrame, 1.25);
+      const { w, h } = morphCanvasSize;
       const { gl } = morphGL;
       gl.viewport(0, 0, w, h);
       gl.uniform2f(morphGL.uRes, w, h);
@@ -554,7 +595,7 @@ export function bootStudio(): () => void {
     }
 
     if (tunnelSizeDirty) {
-      tunnelSize = syncCanvasSize(tunnelCanvas, tunnelCanvas.parentElement || tunnelSection, 1.25);
+      tunnelSize = syncCanvasSize(tunnelCanvas, tunnelCanvas.parentElement || tunnelSection, 0.95);
       tunnelSizeDirty = false;
     }
     const { gl } = tunnelGL;
@@ -645,6 +686,36 @@ export function bootStudio(): () => void {
 
   let lastThemeScrollY = -1;
   let themeDirty = true;
+  let layoutCacheDirty = true;
+  let cachedMaxScroll = 1;
+  let cachedWork = { top: 0, height: 1 };
+  let cachedCollab = { top: 0, height: 1 };
+  let cachedDarkBands: { top: number; bottom: number; wide: boolean; dynamic: boolean; el: Element }[] = [];
+
+  function measureLayoutCache() {
+    const sy = window.scrollY;
+    const vw = window.innerWidth;
+    cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (workSection) {
+      const wr = workSection.getBoundingClientRect();
+      cachedWork = { top: wr.top + sy, height: Math.max(1, wr.height) };
+    }
+    if (collabSection) {
+      const cr = collabSection.getBoundingClientRect();
+      cachedCollab = { top: cr.top + sy, height: Math.max(1, cr.height) };
+    }
+    cachedDarkBands = darkSections.map(el => {
+      const r = el.getBoundingClientRect();
+      return {
+        top: r.top + sy,
+        bottom: r.bottom + sy,
+        wide: r.width > vw * 0.6,
+        dynamic: el === morphFrame,
+        el
+      };
+    });
+    layoutCacheDirty = false;
+  }
 
   window.addEventListener(
     "resize",
@@ -653,6 +724,7 @@ export function bootStudio(): () => void {
       morphGeomDirty = true;
       tunnelSizeDirty = true;
       themeDirty = true;
+      layoutCacheDirty = true;
     },
     { passive: true, signal }
   );
@@ -663,18 +735,19 @@ export function bootStudio(): () => void {
     lastThemeScrollY = sy;
     themeDirty = false;
 
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    document.documentElement.style.setProperty("--scroll-pct", clamp(sy / maxScroll).toFixed(4));
+    if (layoutCacheDirty) measureLayoutCache();
+
+    document.documentElement.style.setProperty("--scroll-pct", clamp(sy / cachedMaxScroll).toFixed(4));
 
     if (workSection && workVisible) {
-      const wr = workSection.getBoundingClientRect();
-      const wDraw = clamp((window.innerHeight * 0.95 - wr.top) / (wr.height * 0.85));
+      const wTop = cachedWork.top - sy;
+      const wDraw = clamp((window.innerHeight * 0.95 - wTop) / (cachedWork.height * 0.85));
       workSection.style.setProperty("--work-ribbon-draw", wDraw.toFixed(3));
     }
 
     if (collabSection && collabVisible) {
-      const cr = collabSection.getBoundingClientRect();
-      const cDraw = clamp((window.innerHeight * 0.95 - cr.top) / (cr.height * 0.78));
+      const cTop = cachedCollab.top - sy;
+      const cDraw = clamp((window.innerHeight * 0.95 - cTop) / (cachedCollab.height * 0.78));
       collabSection.style.setProperty("--collab-ribbon-draw", cDraw.toFixed(3));
     }
 
@@ -683,11 +756,18 @@ export function bootStudio(): () => void {
       return;
     }
 
-    let inDark = darkSections.some(sec => {
-      const r = sec.getBoundingClientRect();
-      return r.top <= 58 && r.bottom >= 18 && r.width > window.innerWidth * 0.6;
+    let inDark = cachedDarkBands.some(band => {
+      if (band.dynamic) {
+        if (!morphVisible) return false;
+        const r = band.el.getBoundingClientRect();
+        return r.top <= 58 && r.bottom >= 18 && r.width > window.innerWidth * 0.6;
+      }
+      if (!band.wide) return false;
+      const top = band.top - sy;
+      const bottom = band.bottom - sy;
+      return top <= 58 && bottom >= 18;
     });
-    if (!inDark && tunnelFrame) {
+    if (!inDark && tunnelFrame && tunnelVisible) {
       const tr = tunnelFrame.getBoundingClientRect();
       const open = reduced.matches ? 1 : easeOutCubic(smoothstep(0.02, 0.36, smoothTunnel));
       const visualTop = tr.top + (1 - open) * 0.065 * tr.height;

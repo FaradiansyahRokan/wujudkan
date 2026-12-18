@@ -219,7 +219,9 @@ function compileShader(gl: WebGLRenderingContext, type: number, src: string): We
 export function initShaderCanvas(canvas: HTMLCanvasElement, fsSrc: string): ShaderHandle | null {
   const gl = canvas.getContext("webgl", {
     alpha: false,
-    antialias: true,
+    antialias: false,
+    depth: false,
+    stencil: false,
     powerPreference: "high-performance"
   });
   if (!gl) return null;

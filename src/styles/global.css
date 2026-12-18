@@ -129,7 +129,6 @@ body::after {
   height: 32px;
   background: rgba(10, 16, 13, 0.14);
   border: 1.5px solid #0a100d;
-  backdrop-filter: blur(4px);
 }
 .cursor-follower.is-pressed .cursor-pill {
   transform: translate(-50%, -50%) scale(0.84);
@@ -861,9 +860,8 @@ h1 {
   gap: 0.55rem;
   padding: 0.55rem 1.08rem;
   border-radius: var(--pill);
-  background: rgba(239, 241, 236, 0.12);
+  background: rgba(13, 25, 20, 0.72);
   border: 1px solid rgba(239, 241, 236, 0.22);
-  backdrop-filter: blur(12px);
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.08em;
@@ -900,11 +898,10 @@ h1 {
 .morph-spatial { position: relative; perspective: 1100px; }
 .morph-ui-card {
   border-radius: 20px;
-  background: rgba(13, 25, 20, 0.78);
+  background: rgba(11, 22, 18, 0.86);
   border: 1px solid rgba(239, 241, 236, 0.16);
-  backdrop-filter: blur(10px);
   padding: clamp(1rem, 1.8vw, 1.55rem);
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transition: transform 0.25s ease-out;
 }
