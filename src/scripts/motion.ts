@@ -22,6 +22,9 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp(t), 3);
+const processPeelScrollEnd = 0.72;
+const processPeelEnd = 0.60;
+const processPeelSpeed = 0.34;
 
 export function bootStudio(): () => void {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -473,7 +476,7 @@ export function bootStudio(): () => void {
   morphPreviewButton?.addEventListener("click", () => {
     if (!morphRunway || reduced.matches) return;
     if (morphGeomDirty) measureMorphGeom();
-    const top = morphGeom.runwayDocTop + morphGeom.travel * 0.60;
+    const top = morphGeom.runwayDocTop + morphGeom.travel * processPeelScrollEnd;
     focusProcess = true;
     if (loco?.lenisInstance) loco.lenisInstance.scrollTo(top);
     else window.scrollTo({ top, behavior: "smooth" });
@@ -505,11 +508,14 @@ export function bootStudio(): () => void {
     if (manualStory !== null && Math.abs(sy - manualStoryScroll) > morphGeom.travel * 0.06) {
       manualStory = null;
     }
-    const delta = rawProgress - smoothMorph;
-    const shapingPanel = Math.min(rawProgress, smoothMorph) < 0.60;
-    const response = 1 - Math.exp(-dt * (shapingPanel ? 7.5 : 11));
-    // A wheel flick can move the scroll target immediately, but the sheet follows at a bounded speed.
-    const maxStep = shapingPanel ? dt * 0.92 : 1;
+    const target = rawProgress <= processPeelScrollEnd
+      ? rawProgress / processPeelScrollEnd * processPeelEnd
+      : lerp(processPeelEnd, 1, (rawProgress - processPeelScrollEnd) / (1 - processPeelScrollEnd));
+    const delta = target - smoothMorph;
+    const shapingPanel = Math.min(target, smoothMorph) < processPeelEnd;
+    const response = 1 - Math.exp(-dt * (shapingPanel ? 4.8 : 11));
+    // Bound the peel's speed in both directions, independently of wheel or trackpad input.
+    const maxStep = shapingPanel ? dt * processPeelSpeed : 1;
     smoothMorph += Math.abs(delta) < 0.001
       ? delta
       : clamp(delta * response, -maxStep, maxStep);

@@ -701,7 +701,7 @@ h1 {
 .in-view .mask-line > span { transform: translateY(0); }
 .in-view .mask-line:nth-child(2) > span { transition-delay: 0.09s; }
 
-.morph-runway { position: relative; z-index: 2; height: 350svh; }
+.morph-runway { position: relative; z-index: 2; height: 410svh; }
 .morph-sticky {
   position: sticky;
   top: 0;
