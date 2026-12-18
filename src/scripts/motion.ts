@@ -3,6 +3,8 @@ import { HERO_FS, MORPH_FS, TUNNEL_FS, initShaderCanvas, syncCanvasSize } from "
 import { initUI } from "./ui";
 import { runBrandSplash } from "./splash";
 import { initBrandJourney } from "./brandJourney";
+import { initProjectTransitions } from "./projectTransition";
+import { initCaseDetail } from "./caseDetail";
 
 declare global {
   interface Window {
@@ -29,10 +31,13 @@ export function bootStudio(): () => void {
 
   const stopSplash = runBrandSplash(reduced);
   const brandJourney = initBrandJourney(reduced);
+  initProjectTransitions(reduced, signal);
+  const caseDetail = initCaseDetail(reduced, signal);
+  const isCasePage = document.documentElement.classList.contains("is-case-page");
 
-  // 1. Smooth scroll (Locomotive / Lenis)
+  // 1. Smooth scroll (Locomotive / Lenis — disabled on desktop horizontal case page)
   let loco: { lenisInstance?: { scrollTo: (target: number) => void }; destroy?: () => void } | null = null;
-  if (!reduced.matches && typeof window.LocomotiveScroll === "function") {
+  if (!reduced.matches && !isCasePage && typeof window.LocomotiveScroll === "function") {
     loco = new window.LocomotiveScroll({
       lenisOptions: {
         smoothWheel: true,
@@ -73,6 +78,9 @@ export function bootStudio(): () => void {
 
     const LIGHT_OVERRIDE_SELECTOR = [
       ".pill--lime",
+      ".pill--back",
+      ".case-launch-btn",
+      ".case-next-drawer",
       ".step-pill.is-active",
       ".service-row.is-open .service-arrow",
       ".audio-btn.is-playing",
@@ -670,6 +678,11 @@ export function bootStudio(): () => void {
       collabSection.style.setProperty("--collab-ribbon-draw", cDraw.toFixed(3));
     }
 
+    if (isCasePage) {
+      document.documentElement.classList.add("is-dark");
+      return;
+    }
+
     let inDark = darkSections.some(sec => {
       const r = sec.getBoundingClientRect();
       return r.top <= 58 && r.bottom >= 18 && r.width > window.innerWidth * 0.6;
@@ -704,6 +717,7 @@ export function bootStudio(): () => void {
     renderHero(time);
     renderMorph(time);
     renderTunnel(time);
+    caseDetail?.render(time);
     updateThemeAndRail();
     brandJourney?.render(time);
     rafId = requestAnimationFrame(loop);

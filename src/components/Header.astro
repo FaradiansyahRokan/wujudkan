@@ -1,4 +1,9 @@
 ---
+interface Props {
+  isCasePage?: boolean;
+}
+const { isCasePage = false } = Astro.props;
+
 const navLinks = [
   { href: "/", label: "Beranda", num: "01" },
   { href: "/#proses", label: "Pendekatan", num: "02" },
@@ -12,6 +17,11 @@ const navLinks = [
     wujudkan<span class="wordmark-dot" aria-hidden="true"></span>
   </a>
   <div class="header-actions">
+    {isCasePage && (
+      <a href="/#karya" class="pill pill--back" id="header-back-btn" data-case-back>
+        <span aria-hidden="true">←</span> Kembali
+      </a>
+    )}
     <button
       type="button"
       class="audio-btn"

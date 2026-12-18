@@ -1,4 +1,4 @@
-import { PORTFOLIO_PROJECTS, type PortfolioProject } from "./portfolio";
+import { PORTFOLIO_PROJECTS, type PortfolioProject, type ProjectTheme } from "./portfolio";
 
 export interface MorphStory {
   rail: string;
@@ -34,6 +34,7 @@ interface IllustrativeProject extends ProjectOverview {
   topRight: string;
   headline: string;
   stats: [string, string][];
+  theme: ProjectTheme;
   portfolio?: never;
 }
 
@@ -216,7 +217,14 @@ export const PROJECTS: ProjectCase[] = [
       ["120+", "SKU Kurasi"],
       ["0.4 dtk", "Filter Instan"],
       ["+41%", "Permintaan Penawaran"]
-    ]
+    ],
+    theme: {
+      bg: "#101915",
+      fg: "#eff3ec",
+      muted: "#a9b9b0",
+      accent: "#d4f86b",
+      accentInk: "#0f1613"
+    }
   },
   {
     id: 1,
@@ -244,7 +252,14 @@ export const PROJECTS: ProjectCase[] = [
       ["3 Tim", "Tersinkron"],
       ["-62%", "Waktu Rekap"],
       ["99.9%", "Akurasi Stok"]
-    ]
+    ],
+    theme: {
+      bg: "#0e1917",
+      fg: "#edf5f2",
+      muted: "#9db8b1",
+      accent: "#7fe0bd",
+      accentInk: "#0e1917"
+    }
   },
   {
     id: 2,
@@ -272,7 +287,14 @@ export const PROJECTS: ProjectCase[] = [
       ["+24.8%", "Pertumbuhan MRR"],
       ["Real-time", "Webhook Billing"],
       ["60 FPS", "Grafik Interaktif"]
-    ]
+    ],
+    theme: {
+      bg: "#0d111b",
+      fg: "#edf1f7",
+      muted: "#9aa5bd",
+      accent: "#9fa8ff",
+      accentInk: "#0d111b"
+    }
   },
   {
     id: 3,
@@ -300,7 +322,14 @@ export const PROJECTS: ProjectCase[] = [
       ["99/100", "Skor Performa"],
       ["48", "Arsip Proyek"],
       ["2.6×", "Durasi Kunjungan"]
-    ]
+    ],
+    theme: {
+      bg: "#181713",
+      fg: "#f3f1ea",
+      muted: "#b5b0a1",
+      accent: "#d8c796",
+      accentInk: "#181713"
+    }
   }
 ];
 

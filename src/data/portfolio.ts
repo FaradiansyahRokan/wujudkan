@@ -13,8 +13,17 @@ import selaHome from "../assets/karya/rona-sela/beranda.webp";
 import selaInterior from "../assets/karya/rona-sela/interior.webp";
 import selaTreatments from "../assets/karya/rona-sela/pilihan-perawatan.webp";
 
+export interface ProjectTheme {
+  bg: string;
+  fg: string;
+  muted: string;
+  accent: string;
+  accentInk: string;
+}
+
 export interface PortfolioProject extends ProjectOverview {
   brand: string;
+  theme: ProjectTheme;
   portfolio: {
     cover: ImageMetadata;
     coverAlt: string;
@@ -36,6 +45,13 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     challenge: "Calon pengunjung perlu memahami pilihan perawatan sekaligus mendapat gambaran tentang suasana klinik sebelum membuat janji.",
     solution: "Kami menata katalog dalam daftar yang mudah dipindai, menampilkan foto ruang klinik, dan menyediakan tombol untuk membuat janji dari beranda.",
     deliverables: ["Desain Beranda", "Katalog Perawatan", "Halaman Suasana Klinik"],
+    theme: {
+      bg: "#1b1411",
+      fg: "#f7efe6",
+      muted: "#c6b4a6",
+      accent: "#dc8b62",
+      accentInk: "#1b1411"
+    },
     portfolio: {
       cover: avelaCover,
       coverAlt: "Mockup website Rona Avela dengan palet krem dan terakota.",
@@ -59,6 +75,13 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     challenge: "Pengunjung perlu menemukan informasi perawatan dan jadwal dokter sebelum menentukan kapan akan datang.",
     solution: "Kami mengelompokkan pilihan perawatan dan menampilkan jadwal di kartu dokter. Galeri serta panduan kunjungan memberi gambaran tentang pengalaman di studio.",
     deliverables: ["Desain Beranda", "Pilihan Perawatan", "Jadwal Dokter", "Galeri Studio"],
+    theme: {
+      bg: "#190d13",
+      fg: "#f8edf1",
+      muted: "#c9aab6",
+      accent: "#df8fa0",
+      accentInk: "#190d13"
+    },
     portfolio: {
       cover: velloraCover,
       coverAlt: "Mockup website Vellora dengan palet burgundi dan foto interior studio.",
@@ -82,6 +105,13 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     challenge: "Pengunjung baru perlu gambaran tentang pilihan perawatan dan apa yang bisa mereka harapkan saat pertama kali datang.",
     solution: "Kami memakai sapaan langsung di beranda, lalu menyusun panduan kunjungan, foto interior, dan daftar perawatan agar informasi mudah ditemukan.",
     deliverables: ["Identitas Visual", "Desain Beranda", "Panduan Kunjungan Pertama", "Pilihan Perawatan"],
+    theme: {
+      bg: "#1d1317",
+      fg: "#f9eef1",
+      muted: "#ccb3bd",
+      accent: "#e59aa9",
+      accentInk: "#1d1317"
+    },
     portfolio: {
       cover: selaCover,
       coverAlt: "Mockup Rona Sela yang menampilkan beranda, foto ruang klinik, dan palet warna.",

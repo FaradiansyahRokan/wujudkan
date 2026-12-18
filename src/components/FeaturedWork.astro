@@ -54,36 +54,41 @@ import { PROJECTS } from "../data/studio";
     </p>
   </div>
 
-  <div class="work-grid">
+  <div class="work-grid" id="work-grid">
     {PROJECTS.map((project, index) => (
       <a
         href={`/karya/${project.slug}`}
         class:list={[
           "project-card",
           {
-            "project-card--featured": project.portfolio ? index === 0 : project.id === 0 || project.id === 3,
-            "project-card--stagger": project.portfolio ? index === 2 : project.id === 2
+            "project-card--portfolio": Boolean(project.portfolio)
           }
         ]}
         data-card
         data-tilt-card
+        data-project-card
+        data-project-slug={project.slug}
+        data-project-bg={project.theme.bg}
+        data-project-accent={project.theme.accent}
         data-cursor="LIHAT ↗"
       >
         <div
-          class:list={["project-media", !project.portfolio && project.mediaClass]}
+          class:list={[
+            "project-media",
+            { "project-media--bleed": Boolean(project.portfolio) },
+            !project.portfolio && project.mediaClass
+          ]}
           style={project.portfolio && { background: project.portfolio.background }}
         >
           <div class="project-sheen" aria-hidden="true"></div>
           {project.portfolio ? (
-            <div class="mock-window mock-window--image">
-              <Image
-                class="project-cover"
-                src={project.portfolio.cover}
-                alt=""
-                widths={[400, 640, 880, 1200, 1600]}
-                sizes={index === 0 ? "(max-width: 960px) 75vw, 58vw" : "(max-width: 960px) 75vw, 39vw"}
-              />
-            </div>
+            <Image
+              class="project-cover project-cover--bleed"
+              src={project.portfolio.cover}
+              alt={project.portfolio.coverAlt}
+              widths={[480, 760, 1120, 1600]}
+              sizes="(max-width: 900px) 92vw, 46vw"
+            />
           ) : <div
             class:list={[
               "mock-window",

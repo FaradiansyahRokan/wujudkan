@@ -9,16 +9,26 @@ import Dialogs from "../components/Dialogs.astro";
 interface Props {
   title?: string;
   description?: string;
+  isCasePage?: boolean;
+  caseBg?: string;
+  caseAccent?: string;
 }
 
 const {
   title = "Wujudkan — Digital Product & Interactive Studio",
-  description = "Wujudkan merancang website, aplikasi internal, dan produk SaaS dengan estetika editorial, gerak halus, dan arsitektur siap pakai."
+  description = "Wujudkan merancang website, aplikasi internal, dan produk SaaS dengan estetika editorial, gerak halus, dan arsitektur siap pakai.",
+  isCasePage = false,
+  caseBg,
+  caseAccent
 } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="id">
+<html
+  lang="id"
+  class:list={[{ "is-case-page": isCasePage, "is-dark": isCasePage }]}
+  style={isCasePage && caseBg && caseAccent ? `--case-bg:${caseBg};--case-accent:${caseAccent};` : undefined}
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -46,12 +56,13 @@ const {
       <div class="scroll-thumb"></div>
     </div>
 
-    <Header />
+    <Header isCasePage={isCasePage} />
     <main id="atas">
       <slot />
     </main>
-    <Footer />
+    {!isCasePage && <Footer />}
     <Dialogs />
+    <div class="project-transition-stage" id="project-transition-stage" transition:persist aria-hidden="true"></div>
 
     <script is:inline src="/vendor/locomotive-scroll-5.1.2.min.js"></script>
     <script>
