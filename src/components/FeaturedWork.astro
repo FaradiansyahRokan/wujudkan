@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import { PROJECTS } from "../data/studio";
 ---
 
@@ -49,39 +50,50 @@ import { PROJECTS } from "../data/studio";
       <span class="mask-line"><span>kami bangun.</span></span>
     </h2>
     <p>
-      Setiap bisnis punya tantangan berbeda. Berikut empat contoh bagaimana desain dan teknologi
-      yang tepat menyelesaikan masalah nyata.
+      Jelajahi karya dan konsep kami, dari website klinik dan katalog hingga aplikasi operasional.
     </p>
   </div>
 
   <div class="work-grid">
-    {PROJECTS.map((project, idx) => (
+    {PROJECTS.map(project => (
       <a
         href={`/karya/${project.slug}`}
         class:list={[
           "project-card",
           {
-            "project-card--featured": idx === 0 || idx === 3,
-            "project-card--stagger": idx === 2
+            "project-card--portfolio": Boolean(project.portfolio),
+            "project-card--featured": !project.portfolio && (project.id === 0 || project.id === 3),
+            "project-card--stagger": !project.portfolio && project.id === 2
           }
         ]}
         data-card
         data-tilt-card
         data-cursor="LIHAT ↗"
       >
-        <div class:list={["project-media", project.mediaClass]}>
+        <div
+          class:list={["project-media", project.portfolio ? "project-media--portfolio" : project.mediaClass]}
+          style={project.portfolio && { backgroundColor: project.portfolio.background }}
+        >
           <div class="project-sheen" aria-hidden="true"></div>
-          <div
+          {project.portfolio ? (
+            <Image
+              class="project-cover"
+              src={project.portfolio.cover}
+              alt=""
+              widths={[400, 640, 880, 1200]}
+              sizes="(max-width: 960px) 92vw, 33vw"
+            />
+          ) : <div
             class:list={[
               "mock-window",
               {
                 "mock-window--dark": project.mockVariant === "saas",
-                "morph-slot morph-slot--layer": idx === 0
+                "morph-slot morph-slot--layer": project.id === 0
               }
             ]}
-            data-morph-slot={idx === 0 ? "layer" : undefined}
-            data-morph-radius={idx === 0 ? "18" : undefined}
-            data-morph-color={idx === 0 ? "#d4f86b" : undefined}
+            data-morph-slot={project.id === 0 ? "layer" : undefined}
+            data-morph-radius={project.id === 0 ? "18" : undefined}
+            data-morph-color={project.id === 0 ? "#d4f86b" : undefined}
             aria-hidden="true"
           >
             <div class="mock-top">
@@ -141,7 +153,7 @@ import { PROJECTS } from "../data/studio";
                 </div>
               </div>
             )}
-          </div>
+          </div>}
         </div>
         <div class="project-meta">
           <div class="project-tags" data-scramble={project.tags}>{project.tags}</div>

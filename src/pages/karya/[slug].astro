@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import NextCurtain from "../../components/NextCurtain.astro";
 import { PROJECTS, type ProjectCase } from "../../data/studio";
@@ -22,7 +23,7 @@ const { project, nextProject } = Astro.props;
 ---
 
 <BaseLayout
-  title={`${project.title} — Studi Kasus Wujudkan`}
+  title={`${project.title} — ${project.portfolio ? "Portofolio" : "Studi Kasus"} Wujudkan`}
   description={project.summary}
 >
   <article class="case-page">
@@ -34,26 +35,38 @@ const { project, nextProject } = Astro.props;
 
       <dl class="case-meta-grid">
         <div>
-          <dt>Klien</dt>
-          <dd>{project.client}</dd>
+          <dt>{project.portfolio ? "Brand" : "Klien"}</dt>
+          <dd>{project.portfolio ? project.brand : project.client}</dd>
         </div>
         <div>
           <dt>Peran Kami</dt>
           <dd>{project.role}</dd>
         </div>
-        <div>
-          <dt>Tahun</dt>
-          <dd>{project.year}</dd>
-        </div>
+        {!project.portfolio && (
+          <div>
+            <dt>Tahun</dt>
+            <dd>{project.year}</dd>
+          </div>
+        )}
         <div>
           <dt>Kategori</dt>
-          <dd>{project.preset}</dd>
+          <dd>{project.portfolio ? "Konsep Website Klinik" : project.preset}</dd>
         </div>
       </dl>
     </header>
 
     <section class="case-stage-wrap">
-      <div class:list={["case-stage-frame", project.mediaClass]}>
+      {project.portfolio ? (
+        <Image
+          class="case-cover"
+          src={project.portfolio.cover}
+          alt={project.portfolio.coverAlt}
+          widths={[480, 960, 1440, project.portfolio.cover.width]}
+          sizes="(max-width: 1280px) 92vw, 72rem"
+          loading="eager"
+          fetchpriority="high"
+        />
+      ) : <div class:list={["case-stage-frame", project.mediaClass]}>
         <div
           class:list={["mock-window mock-window--large", { "mock-window--dark": project.mockVariant === "saas" }]}
         >
@@ -115,7 +128,7 @@ const { project, nextProject } = Astro.props;
             </div>
           )}
         </div>
-      </div>
+      </div>}
     </section>
 
     <section class="case-body">
@@ -134,20 +147,43 @@ const { project, nextProject } = Astro.props;
       </div>
     </section>
 
+    {project.portfolio && (
+      <section class="case-gallery" aria-labelledby="case-gallery-title">
+        <h2 id="case-gallery-title">Pratinjau website</h2>
+        {project.portfolio.gallery.map(({ image, caption, alt }) => (
+          <figure>
+            <Image
+              src={image}
+              alt={alt}
+              widths={[480, 960, 1440, 1920].filter(width => width <= image.width)}
+              sizes="(max-width: 1280px) 92vw, 72rem"
+            />
+            <figcaption>{caption}</figcaption>
+          </figure>
+        ))}
+      </section>
+    )}
+
     <section class="case-impact" data-dark-section>
       <div class="case-impact-inner">
-        <div>
-          <span class="section-kicker" style="color:var(--lime)">Dampak &amp; Hasil</span>
-          <h2>Terukur sejak hari pertama peluncuran.</h2>
-        </div>
-        <div class="case-impact-stats">
-          {project.stats.map(([value, label]) => (
-            <div class="impact-card">
-              <b>{value}</b>
-              <span>{label}</span>
+        {project.portfolio ? (
+          <h2>Butuh website untuk klinikmu?</h2>
+        ) : (
+          <>
+            <div>
+              <span class="section-kicker" style="color:var(--lime)">Dampak &amp; Hasil</span>
+              <h2>Terukur sejak hari pertama peluncuran.</h2>
             </div>
-          ))}
-        </div>
+            <div class="case-impact-stats">
+              {project.stats.map(([value, label]) => (
+                <div class="impact-card">
+                  <b>{value}</b>
+                  <span>{label}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
         <div class="case-impact-cta">
           <button type="button" class="pill pill--lime" data-open-brief data-preset={project.preset}>
             <span class="pill-dot" aria-hidden="true"></span>Bangun Konsep Serupa ↗

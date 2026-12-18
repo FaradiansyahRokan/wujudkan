@@ -1,3 +1,5 @@
+import { PORTFOLIO_PROJECTS, type PortfolioProject } from "./portfolio";
+
 export interface MorphStory {
   rail: string;
   pillLabel: string;
@@ -9,27 +11,33 @@ export interface MorphStory {
   metrics: [string, string][];
 }
 
-export interface ProjectCase {
-  id: number;
+export interface ProjectOverview {
   slug: string;
   title: string;
-  year: string;
-  client: string;
   role: string;
   tags: string;
   preset: string;
-  mediaClass: string;
-  mockVariant: "catalog" | "ops" | "saas" | "editorial";
-  topLeft: string;
-  topRight: string;
-  headline: string;
   sub: string;
   summary: string;
   challenge: string;
   solution: string;
   deliverables: string[];
-  stats: [string, string][];
 }
+
+interface IllustrativeProject extends ProjectOverview {
+  id: number;
+  year: string;
+  client: string;
+  mediaClass: string;
+  mockVariant: "catalog" | "ops" | "saas" | "editorial";
+  topLeft: string;
+  topRight: string;
+  headline: string;
+  stats: [string, string][];
+  portfolio?: never;
+}
+
+export type ProjectCase = IllustrativeProject | PortfolioProject;
 
 export interface ServiceItem {
   num: string;
@@ -181,6 +189,7 @@ export const MORPH_STORIES: MorphStory[] = [
 ];
 
 export const PROJECTS: ProjectCase[] = [
+  ...PORTFOLIO_PROJECTS,
   {
     id: 0,
     slug: "ruang-rupa",
