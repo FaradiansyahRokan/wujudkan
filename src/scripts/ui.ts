@@ -194,6 +194,13 @@ export function initUI(scrollToTop: () => void): UIController {
       syncChipUI();
     }
     briefDialog?.showModal();
+    const cursorEl = document.getElementById("cursor") as (HTMLElement & { showPopover?: () => void; hidePopover?: () => void }) | null;
+    if (cursorEl && typeof cursorEl.showPopover === "function" && document.documentElement.classList.contains("has-custom-cursor")) {
+      try {
+        if (cursorEl.matches(":popover-open")) cursorEl.hidePopover?.();
+        cursorEl.showPopover();
+      } catch { /* ignore */ }
+    }
   };
 
   document.querySelectorAll<HTMLElement>("[data-open-brief]").forEach(btn => {

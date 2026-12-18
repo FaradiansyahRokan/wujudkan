@@ -87,12 +87,27 @@ body::after {
   position: fixed;
   top: 0;
   left: 0;
+  inset: 0 auto auto 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
   z-index: 99999;
   pointer-events: none;
   opacity: 0;
   transform: translate3d(-100px, -100px, 0);
   will-change: transform, opacity;
   transition: opacity 0.35s var(--ease-out);
+}
+@supports not selector(:popover-open) {
+  html.has-custom-cursor:has(dialog[open]),
+  html.has-custom-cursor:has(dialog[open]) * {
+    cursor: auto !important;
+  }
+  html.has-custom-cursor:has(dialog[open]) .cursor-follower {
+    opacity: 0 !important;
+  }
 }
 .cursor-follower.is-visible { opacity: 1; }
 .cursor-pill {

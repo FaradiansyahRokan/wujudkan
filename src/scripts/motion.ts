@@ -137,6 +137,11 @@ export function bootStudio(): () => void {
 
   if (cursorEl && cursorPill && !reduced.matches && window.matchMedia("(pointer: fine)").matches) {
     document.documentElement.classList.add("has-custom-cursor");
+    try {
+      if (typeof cursorEl.showPopover === "function" && !cursorEl.matches(":popover-open")) {
+        cursorEl.showPopover();
+      }
+    } catch { /* ignore if unsupported */ }
 
     const DARK_SURFACE_SELECTOR = [
       "[data-dark-section]",
